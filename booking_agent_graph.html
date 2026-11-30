@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Booking Agent Graph</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #fafafa; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #1a1a2e; text-align: center; }
+        .mermaid { text-align: center; }
+        .legend { margin-top: 20px; padding: 15px; background: #f5f5f5; border-radius: 5px; }
+        .legend-item { display: inline-block; margin: 5px 15px; font-size: 14px; }
+        .color-box { display: inline-block; width: 20px; height: 20px; margin-right: 8px; vertical-align: middle; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Booking Agent - LangGraph Workflow</h1>
+        <div class="mermaid">
+---
+config:
+  flowchart:
+    curve: linear
+    nodeSpacing: 50
+    rankSpacing: 80
+---
+flowchart TD
+    %% Start
+    START([START]) --> COLLECT_INFO
+    
+    %% Collect Info Node
+    COLLECT_INFO[collect_info<br/>Collect required info:<br/>provider, service, date]
+    
+    %% Decision: Ready for availability check?
+    COLLECT_INFO -->|has provider, service, date| CHECK_AVAIL
+    COLLECT_INFO -->|missing info| END1[END<br/>Ask for missing info]
+    
+    %% Check Availability Node
+    CHECK_AVAIL[check_availability<br/>Call GET /availability/<br/>provider_id, service_id, date]
+    
+    %% Decision: Slots available?
+    CHECK_AVAIL -->|slots found| OFFER_SLOTS
+    CHECK_AVAIL -->|no slots| END2[END<br/>Ask for different date]
+    
+    %% Offer Slots Node
+    OFFER_SLOTS[offer_slots<br/>Present numbered slots<br/>Wait for user selection]
+    
+    %% Decision: User selection
+    OFFER_SLOTS -->|valid slot number| AWAIT_CONFIRM
+    OFFER_SLOTS -->|date change requested| COLLECT_INFO
+    OFFER_SLOTS -->|invalid input| END3[END<br/>Ask for valid slot number]
+    
+    %% Await Confirmation Node
+    AWAIT_CONFIRM[await_confirmation<br/>Ask user to confirm<br/>(yes/no)]
+    
+    %% Decision: User confirmation
+    AWAIT_CONFIRM -->|yes| BOOK_APPT
+    AWAIT_CONFIRM -->|no| OFFER_SLOTS
+    AWAIT_CONFIRM -->|invalid| END4[END<br/>Ask for yes/no]
+    
+    %% Book Appointment Node
+    BOOK_APPT[book_appointment<br/>Call POST /appointments/<br/>Re-check availability first]
+    
+    %% Decision: Booking result
+    BOOK_APPT -->|success| END5[END<br/>Show confirmation]
+    BOOK_APPT -->|slot taken (409)| CHECK_AVAIL
+    BOOK_APPT -->|other error| END6[END<br/>Show error]
+    
+    %% End nodes
+    END1 -.-> END_MAIN
+    END2 -.-> END_MAIN
+    END3 -.-> END_MAIN
+    END4 -.-> END_MAIN
+    END5 -.-> END_MAIN
+    END6 -.-> END_MAIN
+    
+    END_MAIN([END])
+    
+    %% Styling
+    classDef startEnd fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    classDef process fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    classDef decision fill:#fff3e0,stroke:#ef6c00,stroke-width:2px
+    classDef endNode fill:#fce4ec,stroke:#c2185b,stroke-width:2px
+    
+    class START,END_MAIN startEnd
+    class COLLECT_INFO,CHECK_AVAIL,OFFER_SLOTS,AWAIT_CONFIRM,BOOK_APPT process
+    class END1,END2,END3,END4,END5,END6 endNode
+        </div>
+        <div class="legend">
+            <strong>Legend:</strong>
+            <span class="legend-item"><span class="color-box" style="background:#e8f5e9;border:2px solid #2e7d32"></span>Start/End</span>
+            <span class="legend-item"><span class="color-box" style="background:#e3f2fd;border:2px solid #1565c0"></span>Process Nodes</span>
+            <span class="legend-item"><span class="color-box" style="background:#fff3e0;border:2px solid #ef6c00"></span>Decisions</span>
+            <span class="legend-item"><span class="color-box" style="background:#fce4ec;border:2px solid #c2185b"></span>Terminal States</span>
+        </div>
+        <p style="text-align:center; color:#666; margin-top:20px;">
+            Generated from LangGraph StateGraph with dynamic routing via Command(goto=...)
+        </p>
+    </div>
+    <script>
+        mermaid.initialize({ startOnLoad: true, theme: 'default', flowchart: { curve: 'linear' } });
+    </script>
+</body>
+</html>
