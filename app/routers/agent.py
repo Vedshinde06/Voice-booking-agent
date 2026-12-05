@@ -1,15 +1,19 @@
 """
 API router for the Booking Agent chat endpoint.
 """
+import re
 import traceback
-from typing import Optional
-
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+import secrets
+from typing import Literal, Optional
+from fastapi import APIRouter, Depends, HTTPException, Request, status, Header
+from pydantic import BaseModel, Field, field_validator
 
 from app.agents.booking_agent import booking_agent
+from app.core.config import get_settings
 from app.core.database import get_db
+from app.core.rate_limiter import get_rate_limiter, get_client_ip
 from app.observability.logging_config import get_logger
+from app.services.usage import consume
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -19,11 +23,36 @@ router = APIRouter(prefix="/agent", tags=["Agent"])
 
 class ChatRequest(BaseModel):
     """Request model for agent chat."""
-    message: str = Field(..., description="User's message", min_length=1)
-    session_id: str = Field(..., description="Unique session identifier", min_length=1)
+
+    message: str = Field(..., description="User's message")
+    session_id: str = Field(..., description="Unique session identifier")
     user_id: Optional[int] = Field(default=None, description="User ID (optional)")
     provider_id: Optional[int] = Field(default=None, description="Pre-selected provider ID")
     service_id: Optional[int] = Field(default=None, description="Pre-selected service ID")
+    channel: Literal["text", "voice"] = Field(default="text", description="Channel type: text or voice")
+
+    @field_validator("message")
+    @classmethod
+    def validate_message(cls, v: str) -> str:
+        """Validate message length after stripping whitespace."""
+        stripped = v.strip()
+        if len(stripped) < 1:
+            raise ValueError("Message must not be empty")
+        if len(stripped) > 500:
+            raise ValueError("Message must not exceed 500 characters")
+        return stripped
+
+    @field_validator("session_id")
+    @classmethod
+    def validate_session_id(cls, v: str) -> str:
+        """Validate session_id format: 8-64 chars, only letters, digits, hyphen, underscore."""
+        if len(v) < 8:
+            raise ValueError("Session ID must be at least 8 characters")
+        if len(v) > 64:
+            raise ValueError("Session ID must not exceed 64 characters")
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", v):
+            raise ValueError("Session ID must contain only letters, digits, hyphen, and underscore")
+        return v
 
 
 class ChatResponse(BaseModel):
@@ -34,6 +63,19 @@ class ChatResponse(BaseModel):
     booking: dict | None = Field(default=None, description="Booking confirmation if completed")
     selected_slot: dict | None = Field(default=None, description="User's selected slot")
     availability: dict | None = Field(default=None, description="Full availability response")
+    provider_id: Optional[int] = Field(default=None, description="Selected provider ID")
+    service_id: Optional[int] = Field(default=None, description="Selected service ID")
+
+
+def _retry_after_seconds() -> int:
+    """Calculate seconds until midnight IST (next day reset)."""
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+
+    IST = ZoneInfo("Asia/Kolkata")
+    now = datetime.now(IST)
+    midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return int((midnight - now).total_seconds()) + 1
 
 
 @router.post(
@@ -43,7 +85,9 @@ class ChatResponse(BaseModel):
 )
 async def chat_with_agent(
     request: ChatRequest,
+    http_request: Request,
     db: AsyncSession = Depends(get_db),
+    x_internal_key: Optional[str] = Header(default=None, alias="X-Internal-Key"),
 ) -> ChatResponse:
     """
     Chat with the booking agent.
@@ -56,23 +100,113 @@ async def chat_with_agent(
     5. Confirm booking
 
     Session state is persisted via the session_id.
+
+    Rate limits (production only):
+    - Daily caps per kind (chat_turn, voice_turn)
+    - Per-session turn cap (MAX_TURNS_PER_SESSION)
+    - Per-IP rate limits (CHAT_RATE_PER_MINUTE for text)
+    - Voice channel requires X-Internal-Key
     """
-    logger.info(f"Agent chat request: session={request.session_id}, message={request.message[:50]}")
+    settings = get_settings()
+    is_prod = settings.environment == "production"
+
+    # --- Voice channel requires X-Internal-Key in production ---
+    if is_prod and request.channel == "voice":
+        if not x_internal_key or not secrets.compare_digest(x_internal_key, settings.internal_api_key):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or missing internal API key",
+            )
+
+    # --- Per-IP rate limit (text channel only) ---
+    if is_prod and request.channel == "text":
+        client_ip = get_client_ip(http_request)
+        limiter = get_rate_limiter()
+        allowed, retry_after = await limiter.check_and_consume(
+            f"chat_ip:{client_ip}",
+            settings.chat_rate_per_minute,
+            60,
+        )
+        if not allowed:
+            logger.warning("Per-IP rate limit exceeded: ip=%s", client_ip)
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many requests. Please slow down.",
+                headers={"Retry-After": str(retry_after)},
+            )
+
+    # --- Daily caps ---
+    if is_prod:
+        if request.channel == "text":
+            daily_allowed = await consume(db, "chat_turn", settings.daily_chat_turn_cap)
+        else:
+            daily_allowed = await consume(db, "voice_turn", settings.daily_voice_turn_cap)
+
+        if not daily_allowed:
+            retry_after = _retry_after_seconds()
+            logger.warning("Daily cap exceeded: channel=%s, session_id=%s...", request.channel, request.session_id[:8])
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="The daily demo limit has been reached. Please try again tomorrow.",
+                headers={"Retry-After": str(retry_after)},
+            )
+
+    # --- Per-session cap ---
+    if is_prod:
+        session_allowed = await consume(db, f"session:{request.session_id}", settings.max_turns_per_session)
+        if not session_allowed:
+            logger.warning("Session cap exceeded: session_id=%s...", request.session_id[:8])
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="This conversation reached its length limit. Please start a new one.",
+                headers={"Retry-After": "0"},  # Session cap doesn't reset at midnight
+            )
+
+    # Log without message text or personal data
+    logger.info(
+        "Agent chat request: session_id=%s..., message_len=%d, channel=%s",
+        request.session_id[:8],
+        len(request.message),
+        request.channel,
+    )
     try:
-        print(f"DEBUG: Calling booking_agent.chat for session={request.session_id}")
         result = await booking_agent.chat(
             message=request.message,
             session_id=request.session_id,
             user_id=request.user_id,
             provider_id=request.provider_id,
             service_id=request.service_id,
+            channel=request.channel,
         )
-        print(f"DEBUG: booking_agent.chat returned: step={result.get('step')}")
-        logger.info(f"Agent chat success: session={request.session_id}, step={result.get('step')}")
+        logger.info("Agent chat success: session_id=%s..., step=%s", request.session_id[:8], result.get("step"))
         return ChatResponse(**result)
     except Exception as e:
-        print(f"DEBUG: booking_agent.chat raised: {e}")
-        logger.error(f"Agent chat failed: {e}\n{traceback.format_exc()}")
+        error_msg = str(e).lower()
+
+        # Check for retry_after attribute (set by LLM client for rate limits)
+        retry_after = getattr(e, "retry_after", None)
+
+        # Map LLM rate limits and timeouts to 503
+        if any(keyword in error_msg for keyword in ["429", "rate limit", "too many requests", "timeout", "timed out"]):
+            logger.warning("LLM error (rate limit/timeout): session_id=%s...", request.session_id[:8])
+            if retry_after is not None:
+                detail = f"The booking service is temporarily unavailable. Please try again in about {int(retry_after)} seconds."
+            else:
+                detail = "The booking service is temporarily unavailable. Please try again in a moment."
+            raise HTTPException(
+                status_code=503,
+                detail=detail
+            )
+
+        # For other LLM errors, also return 503
+        if "groq" in error_msg or "llm" in error_msg or "openai" in error_msg:
+            logger.warning("LLM error: session_id=%s...", request.session_id[:8])
+            raise HTTPException(
+                status_code=503,
+                detail="The booking service is temporarily unavailable. Please try again later."
+            )
+
+        logger.error("Agent chat failed: session_id=%s..., error=%s", request.session_id[:8], e)
         raise HTTPException(status_code=500, detail=f"Internal error: {str(e)}")
 
 

@@ -12,17 +12,24 @@ from app.core.base import Base
 from app.core.config import get_settings
 
 # Import models to register them with Base.metadata
-from app.models import appointment, provider, service, user  # noqa: F401
+from app.models import appointment, provider, service, user, usage  # noqa: F401
 
 settings = get_settings()
 
-# Create async engine
+# Create async engine with settings appropriate for the database type
+is_sqlite = settings.database_url.startswith("sqlite")
+
+engine_kwargs = {
+    "echo": settings.database_echo,
+    "pool_pre_ping": True,
+}
+if not is_sqlite:
+    engine_kwargs["pool_size"] = settings.database_pool_size
+    engine_kwargs["max_overflow"] = settings.database_max_overflow
+
 engine = create_async_engine(
     settings.database_url,
-    echo=settings.database_echo,
-    pool_size=settings.database_pool_size,
-    max_overflow=settings.database_max_overflow,
-    pool_pre_ping=True,
+    **engine_kwargs,
 )
 
 # Create async session factory

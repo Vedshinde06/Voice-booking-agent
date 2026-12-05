@@ -6,6 +6,7 @@ based on provider working hours, service duration, and existing appointments.
 """
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
+import os
 
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +20,14 @@ IST = ZoneInfo("Asia/Kolkata")
 DEFAULT_WORK_START = time(9, 0)  # 9:00 AM IST
 DEFAULT_WORK_END = time(19, 0)   # 7:00 PM IST
 DEFAULT_SLOT_INTERVAL_MINUTES = 30
+
+
+def _get_now_ist() -> datetime:
+    """Current time in Asia/Kolkata. Override via MOCK_NOW_IST env var (ISO format) for tests."""
+    mock_str = os.environ.get("MOCK_NOW_IST")
+    if mock_str:
+        return datetime.fromisoformat(mock_str).replace(tzinfo=IST)
+    return datetime.now(IST)
 
 
 class AvailabilityService:
@@ -115,6 +124,14 @@ class AvailabilityService:
 
             if is_available:
                 available_slots.append(slot_start)
+
+        # 5. Filter out past slots for today's date (same-day booking)
+        now = _get_now_ist()
+        if target_date == now.date():
+            available_slots = [
+                s for s in available_slots
+                if s > now
+            ]
 
         return available_slots
 

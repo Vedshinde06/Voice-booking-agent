@@ -19,6 +19,15 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     debug: bool = False
 
+    # Environment: "development" | "production"
+    environment: str = "development"
+
+    # CORS origins (comma-separated)
+    cors_origins: str = "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173"
+
+    # Internal API key for CRUD endpoints in production
+    internal_api_key: str = ""
+
     # Database
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/appointment_agent"
     database_echo: bool = False
@@ -34,14 +43,50 @@ class Settings(BaseSettings):
     log_format: str = "json"
 
     # Backend API URL for agent tools (used when agent runs separately from API)
-    backend_url: str = "http://localhost:8000"
+    backend_base_url: str = "http://localhost:8000"
+
+    # LLM Provider
+    llm_provider: str = "nvidia"  # "nvidia" | "groq"
+
+    # NVIDIA NIM
+    nvidia_api_key: str = ""
+    nvidia_model: str = "nvidia/nemotron-3-ultra-550b-a55b"
+    nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
+    nvidia_temperature: float = 0.2
+    nvidia_max_tokens: int = 400
+    nvidia_timeout: int = 30
 
     # Groq LLM
     groq_api_key: str = ""
-    groq_model: str = "qwen/qwen3.8-27b"
+    groq_model: str = "openai/gpt-oss-120b"
     groq_temperature: float = 0.0
     groq_max_tokens: int = 1000
     groq_timeout: int = 30
+
+    # LiveKit
+    livekit_url: str = ""
+    livekit_api_key: str = ""
+    livekit_api_secret: str = ""
+    livekit_token_ttl_seconds: int = 300
+
+    # Rate limits (production only; development ignores these)
+    daily_chat_turn_cap: int = 300
+    daily_voice_turn_cap: int = 400
+    daily_voice_session_cap: int = 15
+    max_turns_per_session: int = 60
+    chat_rate_per_minute: int = 15
+    token_rate_per_10_min: int = 4
+    trust_proxy_headers: bool = False
+
+    # Checkpointer
+    # Set to "1" to use in-memory checkpointer (for testing)
+    use_memory_checkpointer: str = "0"
+
+    def is_production(self) -> bool:
+        return self.environment == "production"
+
+    def get_cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
 
 @lru_cache

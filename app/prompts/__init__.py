@@ -3,18 +3,6 @@ Prompts Package.
 
 Contains prompt templates for the booking agent.
 """
-from app.prompts.booking import (
-    SYSTEM_PROMPT,
-    COLLECT_INFO_PROMPT,
-    SLOT_SELECTION_PROMPT,
-    CONFIRMATION_PROMPT,
-    ERROR_RECOVERY_PROMPT,
-)
+from app.prompts.booking import build_system_prompt
 
-__all__ = [
-    "SYSTEM_PROMPT",
-    "COLLECT_INFO_PROMPT",
-    "SLOT_SELECTION_PROMPT",
-    "CONFIRMATION_PROMPT",
-    "ERROR_RECOVERY_PROMPT",
-]
+__all__ = ["build_system_prompt"]

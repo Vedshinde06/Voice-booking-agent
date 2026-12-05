@@ -33,8 +33,7 @@ mypy>=1.5.0
 pre-commit>=3.5.0
 
 # Optional: LLM Integration
-# openai>=1.0.0
-# anthropic>=0.7.0
+langchain-openai>=0.1.0
 langchain-groq>=0.1.0
 tenacity>=8.2.0
 langgraph>=0.2.0
@@ -44,6 +43,9 @@ psycopg[binary]>=3.3.0
 # Web Framework
 fastapi>=0.100.0
 uvicorn>=0.23.0
+
+# LiveKit
+livekit-api>=1.0.0
 
 # Optional: Message Queue
 # redis>=4.5.0

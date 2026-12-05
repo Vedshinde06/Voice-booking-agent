@@ -2,367 +2,787 @@
 Booking Tools for LangGraph ToolNode.
 
 These tools wrap the backend booking logic so the LLM can call them.
-The backend handles all actual booking operations - LLM only decides which tool to call and extracts parameters.
-"""
-from datetime import date, datetime, time
-from typing import Annotated, List, Optional
+The LLM supplies only what the user said; all identity and flow data
+(user_id, provider_id, service_id, date, slots) live in the graph state
+and are written by the tools, never taken from LLM arguments.
 
-from langchain_core.messages import AIMessage, ToolMessage
+Tools return ToolMessage with data/errors only — the LLM is responsible
+for generating all user-facing text on the next turn.
+
+Tools:
+    register_user(name, phone)
+    list_providers()
+    check_availability(provider_id, date_text)
+    propose_booking(slot_number)
+    confirm_booking()
+"""
+from __future__ import annotations
+
+import re
+from datetime import date, datetime, time
+from typing import Annotated, Any, List, Optional
+from zoneinfo import ZoneInfo
+
+from langchain_core.messages import ToolMessage
 from langchain_core.tools import tool, InjectedToolCallId
 from langgraph.prebuilt import InjectedState
 from langgraph.types import Command
 
-from app.schemas.booking import AvailabilityRequest, BookingRequest, TimeSlot
+from app.schemas.booking import AvailabilityRequest, BookingRequest
 from app.tools.availability import check_availability as check_availability_backend
 from app.tools.booking import create_booking as create_booking_backend
-from app.agents.state import BookingConversationState
+from app.core.http_client import get_http_client
 from app.observability.logging_config import get_logger
+from app.utils.date_parser import parse_date
+from app.utils.consent import is_affirmation
 
 logger = get_logger(__name__)
 
-IST = __import__("zoneinfo").ZoneInfo("Asia/Kolkata")
+IST = ZoneInfo("Asia/Kolkata")
+
+
+async def _fetch_providers() -> Optional[List[dict]]:
+    """Fetch all active providers with their first service, ordered by id."""
+    try:
+        async with get_http_client() as client:
+            response = await client.get("/providers/?active_only=true")
+            if not response.is_success:
+                return None
+            providers = response.json()
+            provider_details = []
+            for provider in sorted(providers, key=lambda p: p["id"]):
+                svc_response = await client.get(f"/services/?provider_id={provider['id']}")
+                service_name = "N/A"
+                service_id = None
+                if svc_response.is_success:
+                    services = svc_response.json()
+                    if services:
+                        service_name = services[0]["name"]
+                        service_id = services[0]["id"]
+                provider_details.append({
+                    "id": provider["id"],
+                    "name": provider["name"],
+                    "specialization": provider["specialization"],
+                    "service_id": service_id,
+                    "service_name": service_name,
+                })
+            return provider_details
+    except Exception:
+        return None
+
+
+def _validate_phone(phone: str) -> Optional[str]:
+    """Return error message if phone is invalid, else None."""
+    cleaned = phone.replace(" ", "").replace("-", "")
+    if not cleaned.isdigit() or len(cleaned) != 10:
+        return "ERROR: phone must be exactly 10 digits."
+    return None
+
+
+def _validate_name(name: str) -> Optional[str]:
+    """Return error message if name is invalid, else None."""
+    stripped = name.strip()
+    if len(stripped) < 2:
+        return "ERROR: name must be at least 2 letters with no digits."
+    if any(c.isdigit() for c in stripped):
+        return "ERROR: name must be at least 2 letters with no digits."
+    return None
+
+
+def _normalize_name(name: str) -> str:
+    """Normalize name: casefold and collapse spaces."""
+    return re.sub(r'\s+', ' ', name.strip().casefold())
+
+
+def _normalize_phone(phone: str) -> str:
+    """Normalize phone: digits only."""
+    return re.sub(r'\D', '', phone)
+
+
+def _format_phone_for_readback(phone: str) -> str:
+    """Format phone digits as 3-3-4 for readback."""
+    digits = _normalize_phone(phone)
+    if len(digits) == 10:
+        return f"{digits[:3]} {digits[3:6]} {digits[6:]}"
+    return digits
+
+
+@tool
+async def register_user(
+    name: str,
+    phone: str,
+    tool_call_id: Annotated[str, InjectedToolCallId],
+    state: Annotated[Any, InjectedState],
+) -> Command:
+    """
+    Register a new user or look up existing user by phone.
+
+    Phone: exactly 10 digits after stripping spaces/dashes.
+    Name: at least 2 letters, no digits.
+    Looks up the user by phone. If it exists, reuses the DB record.
+    Otherwise creates it (email null).
+    Sets state: user_id, user_name, user_phone.
+
+    Voice channel: two-phase readback.
+    - First call: store pending_identity, return READBACK_REQUIRED.
+    - Second call (later turn, with affirmation): proceed with registration.
+    Text channel: immediate registration.
+    """
+    # Log without personal data
+    logger.info("register_user tool called")
+
+    phone_error = _validate_phone(phone)
+    if phone_error:
+        return Command(
+            update={
+                "messages": [ToolMessage(content=phone_error, tool_call_id=tool_call_id)],
+            }
+        )
+
+    name_error = _validate_name(name)
+    if name_error:
+        return Command(
+            update={"messages": [ToolMessage(content=name_error, tool_call_id=tool_call_id)]}
+        )
+
+    cleaned_phone = phone.replace(" ", "").replace("-", "")
+    normalized_name = _normalize_name(name)
+    normalized_phone = _normalize_phone(phone)
+
+    # Voice channel: two-phase readback
+    if state.channel == "voice":
+        pending = state.pending_identity
+
+        # Check if this call matches the pending identity
+        if pending is not None:
+            pending_name = pending.get("name")
+            pending_phone = pending.get("phone")
+            pending_turn = pending.get("turn", 0)
+
+            if pending_name == normalized_name and pending_phone == normalized_phone:
+                # Same identity - check if it's a later turn with affirmation
+                if state.turn_count > pending_turn and is_affirmation(state.last_user_message):
+                    # Proceed with registration (fall through to DB logic)
+                    pass
+                else:
+                    # Same turn or no affirmation - require readback again
+                    readback_phone = _format_phone_for_readback(phone)
+                    return Command(
+                        update={
+                            "messages": [
+                                ToolMessage(
+                                    content=(
+                                        "READBACK_REQUIRED: Say the name and the phone number back to the caller, "
+                                        "the digits grouped 3-3-4, and ask 'Is that correct?'. "
+                                        "Do not continue until the caller says yes."
+                                    ),
+                                    tool_call_id=tool_call_id,
+                                )
+                            ],
+                            "pending_identity": pending,
+                        }
+                    )
+            else:
+                # Different identity - new pending, require readback
+                new_pending = {
+                    "name": normalized_name,
+                    "phone": normalized_phone,
+                    "turn": state.turn_count,
+                }
+                readback_phone = _format_phone_for_readback(phone)
+                return Command(
+                    update={
+                        "messages": [
+                            ToolMessage(
+                                content=(
+                                    "READBACK_REQUIRED: Say the name and the phone number back to the caller, "
+                                    "the digits grouped 3-3-4, and ask 'Is that correct?'. "
+                                    "Do not continue until the caller says yes."
+                                ),
+                                tool_call_id=tool_call_id,
+                            )
+                        ],
+                        "pending_identity": new_pending,
+                    }
+                )
+        else:
+            # No pending identity - first call, require readback
+            new_pending = {
+                "name": normalized_name,
+                "phone": normalized_phone,
+                "turn": state.turn_count,
+            }
+            return Command(
+                update={
+                    "messages": [
+                        ToolMessage(
+                            content=(
+                                "READBACK_REQUIRED: Say the name and the phone number back to the caller, "
+                                "the digits grouped 3-3-4, and ask 'Is that correct?'. "
+                                "Do not continue until the caller says yes."
+                            ),
+                            tool_call_id=tool_call_id,
+                        )
+                    ],
+                    "pending_identity": new_pending,
+                }
+            )
+
+    # Text channel, or voice with valid affirmation - proceed with registration
+    try:
+        async with get_http_client() as client:
+            response = await client.get(f"/users/by-phone/{cleaned_phone}")
+
+            if response.is_success:
+                user_data = response.json()
+                user_id = user_data["id"]
+                existing_name = user_data["name"]
+                return Command(
+                    update={
+                        "messages": [
+                            ToolMessage(
+                                content=f"Existing user found: id={user_id}, name={existing_name}",
+                                tool_call_id=tool_call_id,
+                            )
+                        ],
+                        "user_id": user_id,
+                        "user_name": existing_name,
+                        "user_phone": cleaned_phone,
+                        "pending_identity": None,
+                    }
+                )
+
+            elif response.status_code == 404:
+                create_response = await client.post(
+                    "/users/",
+                    json={"name": name.strip(), "phone": cleaned_phone, "email": None},
+                )
+                if create_response.is_success:
+                    user_data = create_response.json()
+                    user_id = user_data["id"]
+                    return Command(
+                        update={
+                            "messages": [
+                                ToolMessage(
+                                    content=f"New user created: id={user_id}, name={name.strip()}",
+                                    tool_call_id=tool_call_id,
+                                )
+                            ],
+                            "user_id": user_id,
+                            "user_name": name.strip(),
+                            "user_phone": cleaned_phone,
+                            "pending_identity": None,
+                        }
+                    )
+                else:
+                    error_detail = create_response.json().get("detail", "Unknown error")
+                    return Command(
+                        update={
+                            "messages": [
+                                ToolMessage(
+                                    content=f"ERROR: failed to create user: {error_detail}",
+                                    tool_call_id=tool_call_id,
+                                )
+                            ],
+                        }
+                    )
+            else:
+                error_detail = response.json().get("detail", "Unknown error")
+                return Command(
+                    update={
+                        "messages": [
+                            ToolMessage(
+                                content=f"ERROR: failed to look up user: {error_detail}",
+                                tool_call_id=tool_call_id,
+                            )
+                        ],
+                    }
+                )
+
+    except Exception as e:
+        logger.error("register_user tool error: %s", e)
+        return Command(
+            update={
+                "messages": [
+                    ToolMessage(
+                        content=f"ERROR: couldn't process your information: {str(e)}",
+                        tool_call_id=tool_call_id,
+                    )
+                ],
+            }
+        )
+
+
+@tool
+async def list_providers(
+    tool_call_id: Annotated[str, InjectedToolCallId],
+    state: Annotated[Any, InjectedState],
+) -> Command:
+    """
+    List all active providers from the DB, ordered by id.
+
+    Returns: provider id, name, specialization, service id, service name.
+    """
+    logger.info("list_providers tool called")
+
+    provider_details = await _fetch_providers()
+    if provider_details is None:
+        return Command(
+            update={"messages": [ToolMessage(content="ERROR: couldn't fetch the list of doctors.", tool_call_id=tool_call_id)]}
+        )
+
+    if not provider_details:
+        return Command(
+            update={"messages": [ToolMessage(content="ERROR: no doctors available at the moment.", tool_call_id=tool_call_id)]}
+        )
+
+    providers_text = "\n".join(
+        f"{i+1}. {p['name']} - {p['specialization']} (service {p['service_id']}: {p['service_name']})"
+        for i, p in enumerate(provider_details)
+    )
+
+    return Command(
+        update={
+            "messages": [
+                ToolMessage(
+                    content=f"Providers:\n{providers_text}",
+                    tool_call_id=tool_call_id,
+                )
+            ],
+        }
+    )
 
 
 @tool
 async def check_availability(
     provider_id: int,
-    service_id: int,
-    preferred_date: str,  # YYYY-MM-DD
+    date_text: str,
     tool_call_id: Annotated[str, InjectedToolCallId],
-    state: Annotated[BookingConversationState, InjectedState],
+    state: Annotated[Any, InjectedState],
 ) -> Command:
     """
-    Check available time slots for a provider, service, and date.
-    
-    Backend handles the actual availability check via API.
-    Updates state with offered_slots and availability.
+    Check available time slots for a provider and date.
+
+    Requires user_id in state. Parses date_text with parse_date.
+    provider_id must exist; the provider's single service is used automatically.
+    Sets state: provider_id, service_id, date, offered_slots. Clears selected_slot.
     """
-    logger.info(f"check_availability tool: provider={provider_id}, service={service_id}, date={preferred_date}")
-    
+    # Log without personal data
+    logger.info("check_availability tool: provider_id=%d", provider_id)
+
+    if state.user_id is None:
+        return Command(
+            update={"messages": [ToolMessage(content="ERROR: register the user first.", tool_call_id=tool_call_id)]}
+        )
+
+    today_ist = datetime.now(IST).date()
+    parsed_date = parse_date(date_text, today_ist)
+    if parsed_date is None:
+        return Command(
+            update={
+                "messages": [
+                    ToolMessage(
+                        content=(
+                            "ERROR: I couldn't understand that date. Try '3 Dec 2026', "
+                            "'2026-12-03', 'tomorrow' or 'next Monday'."
+                        ),
+                        tool_call_id=tool_call_id,
+                    )
+                ],
+            }
+        )
+
+    if parsed_date < today_ist:
+        return Command(
+            update={
+                "messages": [
+                    ToolMessage(
+                        content=f"ERROR: {parsed_date.isoformat()} has already passed. Please pick a future date.",
+                        tool_call_id=tool_call_id,
+                    )
+                ],
+            }
+        )
+
+    provider_details = await _fetch_providers()
+    if provider_details is None:
+        return Command(
+            update={"messages": [ToolMessage(content="ERROR: couldn't fetch the list of doctors.", tool_call_id=tool_call_id)]}
+        )
+
+    provider = next((p for p in provider_details if p["id"] == provider_id), None)
+    if provider is None:
+        valid_ids = ", ".join(str(p["id"]) for p in provider_details)
+        return Command(
+            update={
+                "messages": [
+                    ToolMessage(
+                        content=f"ERROR: provider {provider_id} not found. Valid provider ids: {valid_ids}.",
+                        tool_call_id=tool_call_id,
+                    )
+                ],
+            }
+        )
+
+    service_id = provider["service_id"]
+    if service_id is None:
+        return Command(
+            update={
+                "messages": [
+                    ToolMessage(
+                        content=f"ERROR: provider {provider_id} has no service configured.",
+                        tool_call_id=tool_call_id,
+                    )
+                ],
+            }
+        )
+
     try:
-        # Parse date
-        parsed_date = date.fromisoformat(preferred_date)
-        
         request = AvailabilityRequest(
             provider_id=provider_id,
             service_id=service_id,
             date=parsed_date,
         )
         response = await check_availability_backend(request)
-        
+
         if not response.slots:
-            message = f"No available slots for {preferred_date}. Would you like to try a different date?"
+            date_str = parsed_date.isoformat()
             return Command(
                 update={
                     "messages": [
-                        ToolMessage(content="No slots available", tool_call_id=tool_call_id),
-                        AIMessage(content=message),
+                        ToolMessage(
+                            content=f"No slots available for {date_str}.",
+                            tool_call_id=tool_call_id,
+                        )
                     ],
-                    "availability": response.model_dump(),
+                    "provider_id": provider_id,
+                    "service_id": service_id,
+                    "date": parsed_date,
                     "offered_slots": [],
-                    "preferred_date": None,  # Reset so user can provide new date
-                    "current_step": "no_slots",
+                    "selected_slot": None,
                 }
             )
-        
-        # Format slots for user display
+
+        # Limit to max 3 slots for voice (per prompt rules)
+        limited_slots = response.slots[:3]
+
         slots_text = "\n".join(
-            f"{i+1}. {slot.start_time} - {slot.end_time}"
-            for i, slot in enumerate(response.slots)
+            f"{i+1}. {slot.start_time} - {slot.end_time} IST"
+            for i, slot in enumerate(limited_slots)
         )
-        
-        message = (
-            f"Great! I found {len(response.slots)} available slot(s) for {preferred_date}:\n\n"
-            f"{slots_text}\n\n"
-            f"Please select a slot by number (1-{len(response.slots)}), "
-            f"or let me know if you'd prefer a different date."
-        )
-        
-        # Convert slots to dict for serialization
-        offered_slots = [{"start_time": s.start_time, "end_time": s.end_time} for s in response.slots]
-        
+
+        offered_slots = [
+            {"start_time": s.start_time, "end_time": s.end_time}
+            for s in limited_slots
+        ]
+
+        # Also limit availability in state so LLM sees only 3
+        availability = {
+            "slots": [
+                {"start_time": s.start_time, "end_time": s.end_time}
+                for s in limited_slots
+            ]
+        }
+
         return Command(
             update={
                 "messages": [
-                    ToolMessage(content="Availability checked successfully", tool_call_id=tool_call_id),
-                    AIMessage(content=message),
+                    ToolMessage(
+                        content=(
+                            f"Available slots for {parsed_date} (Asia/Kolkata):\n"
+                            f"{slots_text}\n\n"
+                            f"Select a slot by number (1-{len(limited_slots)})."
+                        ),
+                        tool_call_id=tool_call_id,
+                    )
                 ],
-                "availability": response.model_dump(),
+                "provider_id": provider_id,
+                "service_id": service_id,
+                "date": parsed_date,
                 "offered_slots": offered_slots,
-                "current_step": "offer_slots",
-            }
-        )
-        
-    except Exception as e:
-        logger.error(f"Availability check failed: {e}")
-        return Command(
-            update={
-                "messages": [
-                    ToolMessage(content=f"Error: {str(e)}", tool_call_id=tool_call_id),
-                    AIMessage(content=f"Sorry, I couldn't check availability: {str(e)}"),
-                ],
-                "error_message": str(e),
-                "current_step": "error",
-            }
-        )
-
-
-@tool
-async def create_booking(
-    user_id: int,
-    provider_id: int,
-    service_id: int,
-    start_time: str,  # HH:MM format
-    end_time: str,    # HH:MM format
-    preferred_date: str,  # YYYY-MM-DD
-    tool_call_id: Annotated[str, InjectedToolCallId],
-    state: Annotated[BookingConversationState, InjectedState],
-) -> Command:
-    """
-    Create a booking appointment.
-    
-    Backend handles the actual booking creation via API.
-    Updates state with booking confirmation.
-    """
-    logger.info(f"create_booking tool: user={user_id}, provider={provider_id}, service={service_id}")
-    
-    try:
-        # Build datetime from selected slot and preferred date
-        slot_date = date.fromisoformat(preferred_date)
-        start_dt = datetime.combine(slot_date, time.fromisoformat(start_time)).replace(tzinfo=IST)
-        end_dt = datetime.combine(slot_date, time.fromisoformat(end_time)).replace(tzinfo=IST)
-        
-        request = BookingRequest(
-            user_id=user_id,
-            provider_id=provider_id,
-            service_id=service_id,
-            start_time=start_dt,
-            end_time=end_dt,
-        )
-        booking = await create_booking_backend(request)
-        
-        message = (
-            f"Booking confirmed!\n\n"
-            f"Appointment ID: {booking.appointment_id}\n"
-            f"Date: {preferred_date}\n"
-            f"Time: {start_time} - {end_time} (IST)\n"
-            f"Status: {booking.status}"
-        )
-        
-        return Command(
-            update={
-                "messages": [
-                    ToolMessage(content="Booking created successfully", tool_call_id=tool_call_id),
-                    AIMessage(content=message),
-                ],
-                "booking": booking.model_dump(),
-                "current_step": "completed",
+                "availability": availability,
                 "selected_slot": None,
             }
         )
-        
+
     except Exception as e:
-        logger.error(f"Booking failed: {e}")
-        error_msg = str(e)
-        if "no longer available" in error_msg.lower() or "409" in error_msg:
-            # Slot taken - re-check availability
-            return Command(
-                update={
-                    "messages": [
-                        ToolMessage(content="Slot no longer available", tool_call_id=tool_call_id),
-                        AIMessage(content="That slot was just booked by someone else. Let me check current availability..."),
-                    ],
-                    "selected_slot": None,
-                    "current_step": "check_availability",
-                }
-            )
+        logger.error("Availability check failed: %s", e)
         return Command(
             update={
                 "messages": [
-                    ToolMessage(content=f"Error: {error_msg}", tool_call_id=tool_call_id),
-                    AIMessage(content=f"Booking failed: {error_msg}"),
+                    ToolMessage(
+                        content=f"ERROR: couldn't check availability: {str(e)}",
+                        tool_call_id=tool_call_id,
+                    )
                 ],
-                "error_message": error_msg,
-                "current_step": "error",
             }
         )
 
 
 @tool
-async def extract_booking_info(
-    user_message: str,
+async def propose_booking(
+    slot_number: int,
     tool_call_id: Annotated[str, InjectedToolCallId],
-    state: Annotated[BookingConversationState, InjectedState],
+    state: Annotated[Any, InjectedState],
 ) -> Command:
     """
-    Extract provider_id, service_id, and preferred_date from user's natural language message.
-    
-    Uses LLM-based extraction (handled by the chat_node LLM calling this tool).
-    Updates state with extracted information.
-    """
-    logger.info(f"extract_booking_info tool: processing user message")
-    
-    # This tool is called by the LLM to extract info from the user's message
-    # The LLM will pass the extracted values as parameters
-    # We just update the state with what the LLM extracted
-    
-    update = {
-        "pending_llm_call": False,
-        "raw_user_messages": list(state.raw_user_messages) + [user_message],
-    }
-    
-    # Keep only last 10 messages
-    if len(update["raw_user_messages"]) > 10:
-        update["raw_user_messages"] = update["raw_user_messages"][-10:]
-    
-    return Command(
-        update={
-            "messages": [ToolMessage(content="Booking info extracted", tool_call_id=tool_call_id)],
-            **update,
-        }
-    )
+    Propose a booking for the selected slot number.
 
+    Requires offered_slots in state. The number must be within range.
+    Sets state: selected_slot, proposed_at_turn. Returns recap data via ToolMessage.
+    """
+    logger.info("propose_booking tool: slot_number=%d", slot_number)
 
-@tool
-async def select_slot(
-    slot_index: int,
-    tool_call_id: Annotated[str, InjectedToolCallId],
-    state: Annotated[BookingConversationState, InjectedState],
-) -> Command:
-    """
-    Handle user's slot selection by index (0-based).
-    
-    Updates state with selected_slot and moves to confirmation step.
-    """
-    logger.info(f"select_slot tool: slot_index={slot_index}")
-    
     if not state.offered_slots:
         return Command(
             update={
                 "messages": [
-                    ToolMessage(content="No slots available", tool_call_id=tool_call_id),
-                    AIMessage(content="No slots available to select. Please check availability first."),
+                    ToolMessage(
+                        content="ERROR: no slots available to select. Check availability first.",
+                        tool_call_id=tool_call_id,
+                    )
                 ],
-                "current_step": "collect_info",
             }
         )
-    
-    if slot_index < 0 or slot_index >= len(state.offered_slots):
+
+    if slot_number < 1 or slot_number > len(state.offered_slots):
         return Command(
             update={
                 "messages": [
-                    ToolMessage(content="Invalid slot index", tool_call_id=tool_call_id),
-                    AIMessage(content=f"Please select a valid slot (1-{len(state.offered_slots)})."),
+                    ToolMessage(
+                        content=f"ERROR: invalid slot number {slot_number}. Valid range: 1-{len(state.offered_slots)}.",
+                        tool_call_id=tool_call_id,
+                    )
                 ],
-                "current_step": "offer_slots",
             }
         )
-    
-    selected_slot = state.offered_slots[slot_index]
-    assert state.preferred_date is not None, "preferred_date should be set"
-    
-    message = (
-        f"You selected slot {slot_index + 1}: "
-        f"{selected_slot['start_time']} - {selected_slot['end_time']} on {state.preferred_date}.\n\n"
-        f"Confirm booking? (yes/no)"
-    )
-    
+
+    selected_slot = state.offered_slots[slot_number - 1]
+
+    provider_name = "the doctor"
+    provider_specialization = ""
+    service_name = "the service"
+    try:
+        async with get_http_client() as client:
+            prov_response = await client.get(f"/providers/{state.provider_id}")
+            if prov_response.is_success:
+                prov_data = prov_response.json()
+                provider_name = prov_data["name"]
+                provider_specialization = prov_data.get("specialization", "")
+            if state.service_id:
+                svc_response = await client.get(f"/services/{state.service_id}")
+                if svc_response.is_success:
+                    service_name = svc_response.json()["name"]
+    except Exception:
+        pass
+
+    spec_suffix = f" ({provider_specialization})" if provider_specialization else ""
+    date_str = state.date.isoformat() if state.date else "unknown"
+
     return Command(
         update={
             "messages": [
-                ToolMessage(content=f"Selected slot {slot_index + 1}", tool_call_id=tool_call_id),
-                AIMessage(content=message),
+                ToolMessage(
+                    content=(
+                        f"Appointment recap:\n"
+                        f"- Name: {state.user_name}\n"
+                        f"- Doctor: {provider_name}{spec_suffix}\n"
+                        f"- Service: {service_name}\n"
+                        f"- Date: {date_str}\n"
+                        f"- Time: {selected_slot['start_time']} - {selected_slot['end_time']} IST\n\n"
+                        f"Say 'yes' to confirm, or pick another slot."
+                    ),
+                    tool_call_id=tool_call_id,
+                )
             ],
             "selected_slot": selected_slot,
-            "current_step": "await_confirmation",
+            "proposed_at_turn": state.turn_count,
         }
     )
 
 
 @tool
 async def confirm_booking(
-    confirmed: bool,
     tool_call_id: Annotated[str, InjectedToolCallId],
-    state: Annotated[BookingConversationState, InjectedState],
+    state: Annotated[Any, InjectedState],
 ) -> Command:
     """
-    Handle user's booking confirmation (yes/no).
-    
-    If confirmed=True, proceeds to create_booking tool.
-    If confirmed=False, cancels and returns to slot selection.
+    Confirm and create the booking for the selected slot.
+
+    Requires user_id and selected_slot in state. Posts the appointment.
+    On 409 (slot taken): refresh availability, clear selected_slot, and
+    return error with refreshed slots.
+    On success: set state booking; keep provider_id, service_id, date
+    so user can modify time without re-specifying; clear offered_slots
+    and selected_slot. Keep user_id/name/phone.
     """
-    logger.info(f"confirm_booking tool: confirmed={confirmed}")
-    
-    if confirmed:
-        # Proceed to booking - the LLM will call create_booking next
+    logger.info("confirm_booking tool called")
+
+    if state.user_id is None:
         return Command(
-            update={
-                "messages": [ToolMessage(content="Booking confirmed by user", tool_call_id=tool_call_id)],
-                "current_step": "book_appointment",
-            }
+            update={"messages": [ToolMessage(content="ERROR: register the user first.", tool_call_id=tool_call_id)]}
         )
-    else:
-        # User declined - go back to slot selection
+
+    if state.selected_slot is None:
+        return Command(
+            update={"messages": [ToolMessage(content="ERROR: no slot selected. Propose a slot first.", tool_call_id=tool_call_id)]}
+        )
+
+    # Confirm must happen on a LATER turn than propose (strictly > proposed_at_turn).
+    # proposed_at_turn defaults to 0, so also error if no proposal has been made.
+    if state.proposed_at_turn <= 0 or state.turn_count <= state.proposed_at_turn:
+        return Command(
+            update={"messages": [ToolMessage(content="ERROR: ask the user to confirm first.", tool_call_id=tool_call_id)]}
+        )
+
+    # Require explicit affirmation from the caller
+    if not is_affirmation(state.last_user_message):
         return Command(
             update={
                 "messages": [
-                    ToolMessage(content="Booking declined by user", tool_call_id=tool_call_id),
-                    AIMessage(content="No problem. Let me know if you'd like to book another time."),
+                    ToolMessage(
+                        content=(
+                            "ERROR: The caller has not clearly said yes. "
+                            "Repeat the recap in one sentence, ask 'Shall I book it?' and wait for a clear yes."
+                        ),
+                        tool_call_id=tool_call_id,
+                    )
                 ],
+            }
+        )
+
+    slot_date = state.date
+    if slot_date is None:
+        return Command(
+            update={"messages": [ToolMessage(content="ERROR: no date set. Check availability first.", tool_call_id=tool_call_id)]}
+        )
+
+    start_time = datetime.combine(
+        slot_date, time.fromisoformat(state.selected_slot["start_time"])
+    ).replace(tzinfo=IST)
+    end_time = datetime.combine(
+        slot_date, time.fromisoformat(state.selected_slot["end_time"])
+    ).replace(tzinfo=IST)
+
+    request = BookingRequest(
+        user_id=state.user_id,
+        provider_id=state.provider_id,
+        service_id=state.service_id,
+        start_time=start_time,
+        end_time=end_time,
+    )
+
+    try:
+        booking = await create_booking_backend(request)
+
+        return Command(
+            update={
+                "messages": [
+                    ToolMessage(
+                        content=(
+                            f"Booking created: appointment_id={booking.appointment_id}. "
+                            f"Status: pending doctor approval."
+                        ),
+                        tool_call_id=tool_call_id,
+                    )
+                ],
+                "booking": booking.model_dump(),
+                # Keep provider_id, service_id, date so user can modify time without re-specifying
+                # If they want a different doctor/date, they'll explicitly say so.
+                "offered_slots": [],
                 "selected_slot": None,
-                "current_step": "offer_slots",
+            }
+        )
+
+    except Exception as e:
+        logger.error("Booking failed: %s", e)
+        error_msg = str(e)
+        if "no longer available" in error_msg.lower() or "409" in error_msg:
+            warning = "Sorry, that slot was just taken. Please pick another."
+            try:
+                if state.provider_id and state.service_id and state.date:
+                    request = AvailabilityRequest(
+                        provider_id=state.provider_id,
+                        service_id=state.service_id,
+                        date=state.date,
+                    )
+                    response = await check_availability_backend(request)
+
+                    if not response.slots:
+                        date_str = state.date.isoformat()
+                        return Command(
+                            update={
+                                "messages": [
+                                    ToolMessage(
+                                        content=f"{warning} No slots left for {date_str}.",
+                                        tool_call_id=tool_call_id,
+                                    )
+                                ],
+                                "selected_slot": None,
+                                "offered_slots": [],
+                                "availability": response.model_dump(),
+                            }
+                        )
+
+                    slots_text = "\n".join(
+                        f"{i+1}. {slot.start_time} - {slot.end_time} IST"
+                        for i, slot in enumerate(response.slots)
+                    )
+                    offered_slots = [
+                        {"start_time": s.start_time, "end_time": s.end_time}
+                        for s in response.slots
+                    ]
+                    return Command(
+                        update={
+                            "messages": [
+                                ToolMessage(
+                                    content=(
+                                        f"{warning}\n\n"
+                                        f"Remaining available slots for {state.date}:\n"
+                                        f"{slots_text}\n\n"
+                                        f"Select a slot by number (1-{len(response.slots)})."
+                                    ),
+                                    tool_call_id=tool_call_id,
+                                )
+                            ],
+                            "selected_slot": None,
+                            "offered_slots": offered_slots,
+                            "availability": response.model_dump(),
+                        }
+                    )
+            except Exception as refresh_error:
+                logger.error("Availability refresh failed: %s", refresh_error)
+
+            return Command(
+                update={
+                    "messages": [
+                        ToolMessage(
+                            content=f"{warning} No refreshed slots available.",
+                            tool_call_id=tool_call_id,
+                        )
+                    ],
+                    "selected_slot": None,
+                    "offered_slots": [],
+                }
+            )
+
+        return Command(
+            update={
+                "messages": [
+                    ToolMessage(
+                        content=f"ERROR: booking failed: {error_msg}",
+                        tool_call_id=tool_call_id,
+                    )
+                ],
             }
         )
 
 
-@tool
-async def change_date(
-    tool_call_id: Annotated[str, InjectedToolCallId],
-    state: Annotated[BookingConversationState, InjectedState],
-    new_date: Optional[str] = None,  # YYYY-MM-DD or None to just ask
-) -> Command:
-    """
-    Handle user's request to change the date.
-    
-    Resets date-related state and asks for new date if not provided.
-    """
-    logger.info(f"change_date tool: new_date={new_date}")
-    
-    update = {
-        "preferred_date": None,
-        "offered_slots": [],
-        "availability": None,
-        "selected_slot": None,
-        "current_step": "collect_info",
-    }
-    
-    if new_date:
-        try:
-            update["preferred_date"] = date.fromisoformat(new_date)
-        except ValueError:
-            pass
-    
-    message = "Sure! What date would you prefer? (e.g., tomorrow, 2024-01-15, next Monday)"
-    if new_date:
-        message = f"Got it, checking availability for {new_date}..."
-    
-    return Command(
-        update={
-            "messages": [
-                ToolMessage(content=f"Date change requested: {new_date or 'ask user'}", tool_call_id=tool_call_id),
-                AIMessage(content=message),
-            ],
-            **update,
-        }
-    )
-
-
 # List of all booking tools for the ToolNode
-BOOKING_TOOLS = [
+TOOLS = [
+    register_user,
+    list_providers,
     check_availability,
-    create_booking,
-    extract_booking_info,
-    select_slot,
+    propose_booking,
     confirm_booking,
-    change_date,
 ]

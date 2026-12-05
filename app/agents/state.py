@@ -30,8 +30,11 @@ class BookingConversationState(BaseModel):
 
     # Collected booking information
     user_id: Optional[int] = Field(default=None, description="User ID (if authenticated)")
+    user_name: Optional[str] = Field(default=None, description="User's full name")
+    user_phone: Optional[str] = Field(default=None, description="User's phone number")
     provider_id: Optional[int] = Field(default=None, description="Selected provider ID")
     service_id: Optional[int] = Field(default=None, description="Selected service ID")
+    date: Optional[date] = Field(default=None, description="Selected booking date")
     preferred_date: Optional[date] = Field(default=None, description="User's preferred date")
     preferred_time: Optional[str] = Field(default=None, description="User's preferred time (HH:MM)")
 
@@ -59,8 +62,16 @@ class BookingConversationState(BaseModel):
 
     # Flow control
     current_step: str = Field(
-        default="collect_info",
+        default="collect_user",
         description="Current step in the conversation flow"
+    )
+    turn_count: int = Field(
+        default=0,
+        description="Incremented once per incoming user message"
+    )
+    proposed_at_turn: int = Field(
+        default=0,
+        description="Turn count when propose_booking was last called"
     )
     missing_info: List[str] = Field(
         default_factory=list,
@@ -69,6 +80,18 @@ class BookingConversationState(BaseModel):
     error_message: Optional[str] = Field(
         default=None,
         description="Error message from last operation"
+    )
+    channel: str = Field(
+        default="text",
+        description="Channel type: text or voice"
+    )
+    last_user_message: str = Field(
+        default="",
+        description="The caller's last message text (set each turn, never logged)"
+    )
+    pending_identity: Optional[dict] = Field(
+        default=None,
+        description="Pending identity for voice readback: {name, phone, turn}"
     )
 
     # LLM-related fields (Phase 2)

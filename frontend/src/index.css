@@ -1,0 +1,205 @@
+@import "tailwindcss";
+
+/* ─── CSS Variables: Refined Editorial Theme ─── */
+@theme {
+  /* Core Palette - Warm Slate with Copper Accent */
+  --color-primary: 24 95% 53%;           /* Copper #ea580c */
+  --color-primary-foreground: 0 0% 100%;
+  --color-primary-muted: 24 95% 53% / 0.12;
+
+  --color-secondary: 240 5% 92%;
+  --color-secondary-foreground: 240 5% 18%;
+
+  --color-muted: 240 5% 94%;
+  --color-muted-foreground: 240 4% 40%;
+
+  --color-accent: 24 95% 53% / 0.1;
+  --color-accent-foreground: 24 95% 53%;
+
+  --color-destructive: 0 72% 51%;
+  --color-destructive-foreground: 0 0% 100%;
+
+  --color-border: 240 5% 86%;
+  --color-input: 240 5% 86%;
+  --color-ring: 24 95% 53%;
+
+  --color-background: 0 0% 100%;
+  --color-foreground: 240 8% 12%;
+
+  --color-card: 0 0% 100%;
+  --color-card-foreground: 240 8% 12%;
+
+  --color-popover: 0 0% 100%;
+  --color-popover-foreground: 240 8% 12%;
+
+  /* Dark mode */
+  --color-dark-background: 240 10% 6%;
+  --color-dark-foreground: 240 5% 95%;
+  --color-dark-card: 240 8% 8%;
+  --color-dark-border: 240 6% 18%;
+  --color-dark-muted: 240 6% 14%;
+  --color-dark-muted-foreground: 240 4% 55%;
+}
+
+/* ─── Typography: Distinctive Font Stack ─── */
+@font-face {
+  font-family: 'Syne';
+  src: url('https://fonts.gstatic.com/s/syne/v20/KFOlCnqEu92Fr1MmWUlfBBc9.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DM Sans';
+  src: url('https://fonts.gstatic.com/s/dmsans/v26/rP2Hp2ywxg089UriCZOIHQ.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  --font-display: 'Syne', ui-serif, Georgia, serif;
+  --font-ui: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+/* ─── Base Styles ─── */
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.6;
+    font-feature-settings: "rlig" 1, "calt" 1, "ss01" 1;
+  }
+
+  /* Selection */
+  ::selection {
+    @apply bg-primary/20 text-primary;
+  }
+
+  /* Focus visible */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ─── Custom Utilities ─── */
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .animate-in {
+    animation: animate-in 0.5s ease-out forwards;
+  }
+
+  @keyframes animate-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .stagger-1 { animation-delay: 0.05s; }
+  .stagger-2 { animation-delay: 0.1s; }
+  .stagger-3 { animation-delay: 0.15s; }
+  .stagger-4 { animation-delay: 0.2s; }
+  .stagger-5 { animation-delay: 0.25s; }
+  .stagger-6 { animation-delay: 0.3s; }
+
+  /* Scrollbar */
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.3);
+    border-radius: 3px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+  }
+
+  /* Glass morphism */
+  .glass {
+    @apply bg-background/80 backdrop-blur-xl border border-border/50;
+  }
+
+  .glass-strong {
+    @apply bg-background/95 backdrop-blur-2xl border border-border/30;
+  }
+}
+
+/* ─── Prose / Markdown Overrides ─── */
+@layer components {
+  .prose-custom {
+    @apply text-foreground max-w-none;
+  }
+  .prose-custom p { @apply mb-4 leading-relaxed text-base; }
+  .prose-custom p:last-child { @apply mb-0; }
+  .prose-custom strong { @apply font-semibold text-foreground; }
+  .prose-custom em { @apply italic text-muted-foreground; }
+  .prose-custom ul { @apply list-disc pl-6 my-4 space-y-2; }
+  .prose-custom ol { @apply list-decimal pl-6 my-4 space-y-2; }
+  .prose-custom li { @apply leading-relaxed; }
+  .prose-custom code { @apply font-mono text-sm bg-muted px-1.5 py-0.5 rounded; }
+  .prose-custom pre { @apply bg-muted/50 border border-border rounded-xl p-4 overflow-x-auto my-4; }
+  .prose-custom pre code { @apply bg-transparent p-0 text-sm; }
+  .prose-custom a { @apply text-primary underline underline-offset-2 hover:no-underline; }
+  .prose-custom blockquote { @apply border-l-4 border-primary/30 pl-4 italic text-muted-foreground my-4; }
+}
+
+/* ─── Voice Visualizer Animations ─── */
+@layer components {
+  .visualizer-bar {
+    animation: visualizer 1.2s ease-in-out infinite alternate;
+    border-radius: 2px 2px 0 0;
+  }
+
+  @keyframes visualizer {
+    from { transform: scaleY(0.3); opacity: 0.5; }
+    to { transform: scaleY(1); opacity: 1; }
+  }
+
+  .sonar-ring {
+    position: absolute;
+    border: 2px solid hsl(var(--primary));
+    border-radius: 50%;
+    width: 60%;
+    height: 60%;
+    animation: sonarPulse 2.4s ease-out infinite;
+    opacity: 0;
+  }
+
+  @keyframes sonarPulse {
+    0% { transform: scale(0.5); opacity: 0.6; }
+    100% { transform: scale(1.3); opacity: 0; }
+  }
+}

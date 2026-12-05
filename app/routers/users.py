@@ -20,13 +20,21 @@ async def create_user(
     db: AsyncSession = Depends(get_db),
 ) -> UserResponse:
     """Create a new user."""
-    # Check if user with email already exists
-    existing = await user_crud.get_by_email(db, user_in.email)
+    # Check if user with phone already exists
+    existing = await user_crud.get_by_phone(db, user_in.phone)
     if existing:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="User with this email already exists",
+            detail="User with this phone already exists",
         )
+    # Check email uniqueness if provided
+    if user_in.email:
+        existing = await user_crud.get_by_email(db, user_in.email)
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="User with this email already exists",
+            )
     user = await user_crud.create(db, obj_in=user_in)
     return user
 
@@ -83,6 +91,15 @@ async def update_user(
             detail="User not found",
         )
 
+    # Check phone uniqueness if being updated
+    if user_in.phone and user_in.phone != user.phone:
+        existing = await user_crud.get_by_phone(db, user_in.phone)
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="User with this phone already exists",
+            )
+
     # Check email uniqueness if being updated
     if user_in.email and user_in.email != user.email:
         existing = await user_crud.get_by_email(db, user_in.email)
@@ -93,6 +110,25 @@ async def update_user(
             )
 
     user = await user_crud.update(db, db_obj=user, obj_in=user_in)
+    return user
+
+
+@router.get(
+    "/by-phone/{phone}",
+    response_model=UserResponse,
+    summary="Get a user by phone number",
+)
+async def get_user_by_phone(
+    phone: str,
+    db: AsyncSession = Depends(get_db),
+) -> UserResponse:
+    """Get a user by phone number."""
+    user = await user_crud.get_by_phone(db, phone)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
     return user
 
 
