@@ -1,280 +1,115 @@
 @import "tailwindcss";
 
-/* ─── CSS Variables: Living Copper Theme ─── */
 @theme {
-  /* Core Palette - Deep Charcoal with Living Copper Accent */
-  --color-primary: 24 95% 53%;           /* Copper #ea580c */
-  --color-primary-glow: 24 95% 53% / 0.4;
-  --color-primary-dim: 24 95% 53% / 0.15;
-
-  --color-secondary: 240 5% 12%;
-  --color-secondary-foreground: 240 5% 92%;
-
-  --color-muted: 240 5% 16%;
-  --color-muted-foreground: 240 4% 72%;
-
-  --color-accent: 24 95% 53% / 0.1;
-  --color-accent-foreground: 24 95% 53%;
-
-  --color-destructive: 0 72% 51%;
-  --color-destructive-foreground: 0 0% 100%;
-
-  --color-border: 240 5% 20%;
-  --color-input: 240 5% 20%;
-  --color-ring: 24 95% 53%;
-
-  --color-background: 240 10% 4%;
-  --color-foreground: 240 5% 95%;
-
-  --color-card: 240 8% 6%;
-  --color-card-foreground: 240 5% 95%;
-
-  --color-popover: 240 8% 6%;
-  --color-popover-foreground: 240 5% 95%;
-
-  /* Copper gradient stops for aurora */
-  --copper-400: 24 95% 58%;
-  --copper-500: 24 95% 53%;
-  --copper-600: 24 95% 45%;
-  --amber-400: 38 95% 60%;
-  --amber-500: 38 95% 55%;
-  --rust-500: 18 85% 40%;
-  --rust-600: 18 85% 32%;
+  --color-page: #FAFAFA;
+  --color-surface: #FFFFFF;
+  --color-muted: #F4F4F5;
+  --color-line: #E4E4E7;
+  --color-ink: #18181B;
+  --color-ink-soft: #71717A;
+  --color-accent: #4F46E5;
+  --color-accent-hover: #4338CA;
+  --color-accent-soft: #EEF2FF;
+  --color-danger: #DC2626;
+  --color-danger-soft: #FEF2F2;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-/* ─── Typography: Distinctive Font Stack ─── */
-@font-face {
-  font-family: 'Syne';
-  src: url('https://fonts.gstatic.com/s/syne/v20/KFOlCnqEu92Fr1MmWUlfBBc9.woff2') format('woff2');
-  font-weight: 400 800;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'DM Sans';
-  src: url('https://fonts.gstatic.com/s/dmsans/v26/rP2Hp2ywxg089UriCZOIHQ.woff2') format('woff2');
-  font-weight: 400 700;
-  font-display: swap;
-}
-
-:root {
-  --font-display: 'Syne', ui-serif, Georgia, serif;
-  --font-ui: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
-}
-
-/* ─── Base Styles ─── */
 @layer base {
-  * {
-    @apply border-border;
-  }
-
-  html {
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
-  }
-
   body {
-    @apply bg-background text-foreground;
-    font-family: var(--font-ui);
-    font-size: 16px;
-    line-height: 1.6;
-    font-feature-settings: "rlig" 1, "calt" 1, "ss01" 1;
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
   }
 
-  ::selection {
-    background: hsl(var(--primary) / 0.3);
-    color: hsl(var(--primary-foreground));
-  }
-
-  *:focus-visible {
-    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
+  button:focus-visible,
+  textarea:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
 }
 
-/* ─── Custom Utilities ─── */
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
+@keyframes typing-dots {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.4;
   }
-
-  .animate-in {
-    animation: animate-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-
-  @keyframes animate-in {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .stagger-1 { animation-delay: 0.05s; }
-  .stagger-2 { animation-delay: 0.1s; }
-  .stagger-3 { animation-delay: 0.15s; }
-  .stagger-4 { animation-delay: 0.2s; }
-  .stagger-5 { animation-delay: 0.25s; }
-  .stagger-6 { animation-delay: 0.3s; }
-  .stagger-7 { animation-delay: 0.35s; }
-  .stagger-8 { animation-delay: 0.4s; }
-
-  /* Noise texture overlay */
-  .noise-overlay::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 9999;
-    opacity: 0.03;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-    background-size: 256px;
-  }
-
-  /* Copper aurora background */
-  .copper-aurora {
-    position: fixed;
-    inset: -20%;
-    z-index: -1;
-    background: 
-      radial-gradient(ellipse 80% 60% at 20% 10%, hsl(var(--copper-500) / 0.15) 0%, transparent 50%),
-      radial-gradient(ellipse 60% 80% at 80% 90%, hsl(var(--amber-500) / 0.12) 0%, transparent 50%),
-      radial-gradient(ellipse 100% 100% at 50% 50%, hsl(var(--rust-600) / 0.08) 0%, transparent 60%),
-      linear-gradient(180deg, hsl(240 10% 3%) 0%, hsl(240 10% 4%) 50%, hsl(240 10% 3%) 100%);
-    animation: copper-shift 20s ease-in-out infinite alternate;
-  }
-
-  @keyframes copper-shift {
-    0% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(-2%, 1%) scale(1.02); }
-    100% { transform: translate(2%, -1%) scale(1.01); }
-  }
-
-  .copper-aurora::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: 
-      radial-gradient(ellipse at 30% 20%, hsl(var(--copper-500) / 0.06) 0%, transparent 40%),
-      radial-gradient(ellipse at 70% 80%, hsl(var(--amber-500) / 0.05) 0%, transparent 35%);
-    animation: copper-pulse 8s ease-in-out infinite alternate;
-  }
-
-  @keyframes copper-pulse {
-    0% { opacity: 0.4; }
-    100% { opacity: 0.8; }
-  }
-
-  /* Glass surface */
-  .glass-copper {
-    @apply bg-white/3 dark:bg-black/3 backdrop-blur-2xl border border-white/5 dark:border-white/10;
-    box-shadow: 
-      0 0 0 1px hsl(var(--border) / 0.3),
-      0 4px 24px -4px hsl(0 0% 0% / 0.4),
-      inset 0 1px 0 hsl(0 0% 100% / 0.03);
-  }
-
-  .glass-copper-strong {
-    @apply bg-white/5 dark:bg-black/5 backdrop-blur-2xl border border-white/8 dark:border-white/15;
-    box-shadow: 
-      0 0 0 1px hsl(var(--border) / 0.4),
-      0 8px 40px -8px hsl(0 0% 0% / 0.5),
-      inset 0 1px 0 hsl(0 0% 100% / 0.05);
-  }
-
-  /* Copper glow */
-  .copper-glow {
-    box-shadow: 
-      0 0 20px -4px hsl(var(--primary) / 0.4),
-      0 0 40px -8px hsl(var(--primary) / 0.2),
-      0 0 80px -16px hsl(var(--primary) / 0.1);
-  }
-
-  .copper-glow-strong {
-    box-shadow: 
-      0 0 30px -2px hsl(var(--primary) / 0.5),
-      0 0 60px -8px hsl(var(--primary) / 0.3),
-      0 0 120px -16px hsl(var(--primary) / 0.15);
-  }
-
-  /* Scrollbar */
-  .scrollbar-thin::-webkit-scrollbar {
-    width: 4px;
-    height: 4px;
-  }
-  .scrollbar-thin::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: hsl(var(--muted-foreground) / 0.2);
-    border-radius: 2px;
-  }
-  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground) / 0.4);
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
   }
 }
 
-/* ─── Animations ─── */
-@layer utilities {
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-8px); }
-  }
-  .animate-float { animation: float 6s ease-in-out infinite; }
-
-  @keyframes pulse-ring {
-    0% { transform: scale(1); opacity: 0.4; }
-    100% { transform: scale(1.4); opacity: 0; }
-  }
-  .animate-pulse-ring { animation: pulse-ring 3s ease-out infinite; }
-
-  @keyframes shimmer {
-    0% { background-position: -200% 0; }
-    100% { background-position: 200% 0; }
-  }
-  .animate-shimmer { 
-    background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.2), transparent);
-    background-size: 200% 100%;
-    animation: shimmer 2s ease-in-out infinite;
-  }
-
-  @keyframes rotate-slow {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-  }
-  .animate-rotate-slow { animation: rotate-slow 20s linear infinite; }
-
-  @keyframes breathe {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.02); }
-  }
-  .animate-breathe { animation: breathe 4s ease-in-out infinite; }
+.animate-typing-dots {
+  animation: typing-dots 1.2s infinite ease-in-out;
 }
 
-/* ─── Prose ─── */
-@layer components {
-  .prose-custom {
-    @apply text-foreground max-w-none;
-  }
-  .prose-custom p { @apply mb-4 leading-relaxed text-base; }
-  .prose-custom p:last-child { @apply mb-0; }
-  .prose-custom strong { @apply font-semibold text-foreground; }
-  .prose-custom em { @apply italic text-muted-foreground; }
-  .prose-custom code { @apply font-mono text-sm bg-muted px-1.5 py-0.5 rounded; }
-  .prose-custom pre { @apply bg-muted/50 border border-border rounded-xl p-4 overflow-x-auto my-4; }
-  .prose-custom pre code { @apply bg-transparent p-0 text-sm; }
-  .prose-custom a { @apply text-primary underline underline-offset-2 hover:no-underline; }
+.animate-typing-dots:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.animate-typing-dots:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.prose-custom {
+  color: var(--color-ink);
+  max-width: none;
+}
+
+.prose-custom p {
+  margin: 0;
+  padding-top: 0.5rem;
+}
+
+.prose-custom p:first-child {
+  padding-top: 0;
+}
+
+.prose-custom ul,
+.prose-custom ol {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.prose-custom ul {
+  list-style-type: disc;
+}
+
+.prose-custom ol {
+  list-style-type: decimal;
+}
+
+.prose-custom strong {
+  font-weight: 600;
+}
+
+.prose-custom a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.prose-custom code {
+  font-family: var(--font-sans);
+  font-size: 0.875em;
+  background: var(--color-muted);
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+}
+
+.prose-custom pre {
+  background: var(--color-muted);
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  overflow-x: auto;
+  margin: 0.5rem 0;
+}
+
+.prose-custom pre code {
+  background: transparent;
+  padding: 0;
+  font-size: 0.875rem;
 }
