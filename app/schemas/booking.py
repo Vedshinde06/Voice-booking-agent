@@ -96,3 +96,18 @@ class BookingResponse(BaseModel):
     created_at: datetime = Field(..., description="Booking creation timestamp")
 
     model_config = ConfigDict(populate_by_name=True, use_enum_values=True)
+
+
+class BookingEnriched(BaseModel):
+    """Enriched booking response for the UI with provider/service names."""
+    appointment_id: int
+    provider_id: int
+    provider_name: str
+    specialization: str
+    service_id: int
+    service_name: str
+    start_time: str  # ISO 8601 with Asia/Kolkata offset (+05:30)
+    end_time: str    # ISO 8601 with Asia/Kolkata offset (+05:30)
+    status: str
+
+    model_config = ConfigDict(populate_by_name=True)

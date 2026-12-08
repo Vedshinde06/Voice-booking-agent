@@ -9,19 +9,24 @@ The ToolNode applies Command state updates returned by the tools.
 Tool-call loops are capped at 6 per user turn; if exceeded, the turn ends with an
 apology message.
 """
-from typing import Optional
-
-from langgraph.graph import StateGraph, START, END
-from langgraph.graph.state import CompiledStateGraph
+from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
-from langchain_core.messages import SystemMessage, AIMessage, ToolMessage
 from langgraph.types import Command
 
 from app.agents.state import BookingConversationState
-from app.tools.booking_tools import TOOLS
-from app.prompts.booking import build_system_prompt
 from app.observability.logging_config import get_logger
+from app.prompts.booking import build_system_prompt
+from app.services.doctor_cache import (
+    extract_doctor_names,
+    get_doctor_cache,
+    get_doctors,
+    normalise_name,
+    validate_doctor_name,
+)
+from app.tools.booking_tools import TOOLS
 
 logger = get_logger(__name__)
 
@@ -31,14 +36,21 @@ booking_graph: CompiledStateGraph | None = None
 MAX_TOOL_CALLS_PER_TURN = 6
 
 
-def _build_messages(state: BookingConversationState) -> list[SystemMessage | AIMessage | ToolMessage]:
+def _build_messages(
+    state: BookingConversationState,
+    doctor_block: str = "",
+) -> list[SystemMessage | AIMessage | ToolMessage]:
     """Build the message list: system prompt + trimmed conversation history.
 
-    Trims to the last ~12 messages, never splitting an AI tool call from its
-    ToolMessage(s). The system prompt is always included.
-    Ensures the trimmed history never starts with a ToolMessage.
+    The doctor block is built fresh for this turn, so a cold or failed load
+    cannot persist across checkpointed turns. Trims to the last ~12 messages,
+    never splitting an AI tool call from its ToolMessage(s). The system prompt
+    is always included. Ensures the trimmed history never starts with a
+    ToolMessage.
     """
     system_prompt = build_system_prompt(state, state.channel)
+    if doctor_block:
+        system_prompt += "\n\n" + doctor_block
     messages: list = [SystemMessage(content=system_prompt)]
 
     # Take the last 12 messages from history, but ensure we don't split a
@@ -93,6 +105,21 @@ async def chat_node(state: BookingConversationState) -> Command:
 
     from app.services.llm.client import get_llm_client
 
+    # Load doctors before building the prompt block. The same shared loader is
+    # used by the guard later in this turn, so both see the same cache.
+    try:
+        doctors = await get_doctors()
+    except Exception as e:  # noqa: BLE001 - best effort; the guard fails open
+        logger.error(
+            "Failed to load doctors for system prompt: %s: %s",
+            type(e).__name__,
+            e,
+        )
+        doctors = []
+
+    cache = await get_doctor_cache()
+    doctor_block = cache.get_system_prompt_block(doctors)
+
     llm_client = get_llm_client()
 
     # Cap tool-call loops at MAX_TOOL_CALLS_PER_TURN per user turn.
@@ -129,7 +156,7 @@ async def chat_node(state: BookingConversationState) -> Command:
             },
         )
 
-    messages = _build_messages(state)
+    messages = _build_messages(state, doctor_block)
 
     try:
         response = await llm_client.ainvoke_with_tools(messages)
@@ -158,7 +185,64 @@ async def chat_node(state: BookingConversationState) -> Command:
         # The checkpointer has already saved state from any tools that ran this turn.
         raise
 
-    return Command(goto=END, update={"messages": [response]})
+    # Validate response for invalid doctor names
+    validated_response = await _validate_and_fix_response(response, state)
+    
+    return Command(goto=END, update={"messages": [validated_response]})
+
+
+async def _validate_and_fix_response(response: AIMessage, state: BookingConversationState) -> AIMessage:
+    """Validate LLM response for invalid doctor names and replace if needed."""
+    # Only validate text responses (not tool calls)
+    if response.tool_calls:
+        return response
+
+    content = response.content
+    if not content:
+        return response
+
+    # Fail open: if doctors cannot be loaded, never rewrite the reply.
+    try:
+        doctors = await get_doctors()
+    except Exception:  # noqa: BLE001 - fail open, never rewrite the reply
+        logger.error("doctor guard skipped: no doctors loaded")
+        return response
+
+    if not doctors:
+        logger.error("doctor guard skipped: no doctors loaded")
+        return response
+
+    found_names = extract_doctor_names(content)
+    if not found_names:
+        return response
+
+    user_message = normalise_name(state.last_user_message or "")
+
+    invalid_names = []
+    for name in found_names:
+        if validate_doctor_name(name, doctors):
+            continue
+
+        # Leave names the user themselves mentioned alone.
+        name_normalised = normalise_name(name)
+        name_parts = name_normalised.split()
+        last_name = name_parts[-1] if name_parts else name_normalised
+        if user_message and (
+            name_normalised in user_message or last_name in user_message
+        ):
+            continue
+
+        invalid_names.append(name)
+
+    if not invalid_names:
+        return response
+
+    for inv_name in invalid_names:
+        logger.warning("Invented doctor name in response: %s", inv_name)
+
+    cache = await get_doctor_cache()
+    fallback_text = cache.get_fallback_text(state.channel, doctors)
+    return AIMessage(content=fallback_text)
 
 
 def create_booking_graph(checkpointer: BaseCheckpointSaver) -> CompiledStateGraph:

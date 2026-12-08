@@ -475,3 +475,196 @@ class TestBuildSystemPrompt:
         assert "VOICE CALL RULES" not in prompt
         assert "Shall I book it?" not in prompt
         assert "ONE flowing sentence" not in prompt
+
+
+class TestDoctorCache:
+    """Tests for the doctor cache and validation."""
+
+    @pytest.mark.asyncio
+    async def test_doctor_cache_has_all_three_doctors(self, test_session_maker):
+        """Doctor cache contains all three database doctors and no others."""
+        from app.services.doctor_cache import DoctorCache
+        from app.models.provider import Provider
+        from app.models.service import Service
+        from datetime import date
+        
+        async with test_session_maker() as session:
+            # First seed the database with test doctors
+            from app.models.provider import Provider
+            from app.models.service import Service
+            
+            # Create providers
+            p1 = Provider(name="Dr. Sneha Shinde", specialization="Physiotherapy", email="sneha@test.com", is_active=True)
+            p2 = Provider(name="Dr. Rahul Patil", specialization="Dentist", email="rahul@test.com", is_active=True)
+            p3 = Provider(name="Dr. Atharva Jadhav", specialization="Skin Specialist", email="atharva@test.com", is_active=True)
+            session.add_all([p1, p2, p3])
+            await session.flush()
+            
+            # Create services
+            s1 = Service(provider_id=p1.id, name="Physiotherapy Session", duration_minutes=30, price=500)
+            s2 = Service(provider_id=p2.id, name="Dental Consultation", duration_minutes=30, price=500)
+            s3 = Service(provider_id=p3.id, name="Skin Consultation", duration_minutes=30, price=500)
+            session.add_all([s1, s2, s3])
+            await session.commit()
+            
+            # Verify test DB has the three doctors
+            from sqlalchemy import select
+            result = await session.execute(select(Provider).where(Provider.is_active == True).order_by(Provider.id))
+            providers = result.scalars().all()
+            assert len(providers) == 3
+            names = [p.name for p in providers]
+            assert "Dr. Sneha Shinde" in names
+            assert "Dr. Rahul Patil" in names
+            assert "Dr. Atharva Jadhav" in names
+            
+            # Test cache. Use the test session engine so the cache does not
+            # leave pooled connections on the global app engine across loops.
+            from contextlib import asynccontextmanager
+            from unittest.mock import patch
+
+            @asynccontextmanager
+            async def test_db_session():
+                async with test_session_maker() as session:
+                    yield session
+
+            cache = DoctorCache()
+            with patch("app.services.doctor_cache.get_db_session", test_db_session):
+                doctors = await cache.get_doctors()
+            assert len(doctors) == 3
+            names = [d.name for d in doctors]
+            assert "Dr. Sneha Shinde" in names
+            assert "Dr. Rahul Patil" in names
+            assert "Dr. Atharva Jadhav" in names
+            
+            # Verify all have required fields
+            for d in doctors:
+                assert d.id is not None
+                assert d.name is not None
+                assert d.specialization is not None
+                assert d.service_id is not None
+                assert d.service_name is not None
+
+    @pytest.mark.asyncio
+    async def test_doctor_cache_refreshes_within_60_seconds(self):
+        """Cache refreshes within 60 seconds when test DB changes (fake clock)."""
+        from app.services.doctor_cache import DoctorCache
+        import time
+        
+        cache = DoctorCache()
+        
+        # Mock the internal fetch to avoid DB dependency
+        mock_doctors = [
+            type('Doctor', (), {'id': 1, 'name': 'Dr. Sneha Shinde', 'specialization': 'Physiotherapy', 'service_id': 1, 'service_name': 'Physiotherapy Session'})(),
+            type('Doctor', (), {'id': 2, 'name': 'Dr. Rahul Patil', 'specialization': 'Dentist', 'service_id': 2, 'service_name': 'Dental Consultation'})(),
+            type('Doctor', (), {'id': 3, 'name': 'Dr. Atharva Jadhav', 'specialization': 'Skin Specialist', 'service_id': 3, 'service_name': 'Skin Consultation'})(),
+        ]
+        async def mock_fetch():
+            return mock_doctors
+        cache._fetch_from_db = mock_fetch
+        
+        # First fetch
+        doctors1 = await cache.get_doctors()
+        assert len(doctors1) == 3
+        
+        # Simulate time passing by manipulating the cache's internal timer
+        cache._last_fetch = time.time() - 61  # Make cache stale
+        
+        # Next fetch should refresh
+        doctors2 = await cache.get_doctors()
+        assert len(doctors2) == 3
+        
+        # Verify cache was refreshed (last_fetch updated)
+        assert time.time() - cache._last_fetch < 2  # Just refreshed
+
+    @pytest.mark.asyncio
+    async def test_invalid_doctor_replaced_with_fallback_text(self):
+        """Scripted reply with 'Dr. Anjali Mehta' is replaced by fallback on text channel."""
+        from unittest.mock import AsyncMock, patch
+        from app.agents.state import BookingConversationState
+        from langchain_core.messages import AIMessage
+        from app.agents.graph import _validate_and_fix_response
+
+        mock_doctors = [
+            {'id': 1, 'name': 'Dr. Sneha Shinde', 'specialization': 'Physiotherapy', 'service_id': 1, 'service_name': 'Physiotherapy Session'},
+            {'id': 2, 'name': 'Dr. Rahul Patil', 'specialization': 'Dentist', 'service_id': 2, 'service_name': 'Dental Consultation'},
+            {'id': 3, 'name': 'Dr. Atharva Jadhav', 'specialization': 'Skin Specialist', 'service_id': 3, 'service_name': 'Skin Consultation'},
+        ]
+
+        state = BookingConversationState(channel="text", last_user_message="")
+        response = AIMessage(content="I recommend Dr. Anjali Mehta for your appointment.")
+        with patch("app.agents.graph.get_doctors", new=AsyncMock(return_value=mock_doctors)):
+            validated = await _validate_and_fix_response(response, state)
+
+        assert "Dr. Anjali Mehta" not in validated.content
+        assert "Our doctors are" in validated.content
+        assert "Dr. Sneha Shinde" in validated.content
+        assert "Dr. Rahul Patil" in validated.content
+        assert "Dr. Atharva Jadhav" in validated.content
+
+    @pytest.mark.asyncio
+    async def test_invalid_doctor_replaced_with_fallback_voice(self):
+        """Scripted reply with 'Dr. Anjali Mehta' is replaced by fallback on voice channel."""
+        from unittest.mock import AsyncMock, patch
+        from app.agents.state import BookingConversationState
+        from langchain_core.messages import AIMessage
+        from app.agents.graph import _validate_and_fix_response
+
+        mock_doctors = [
+            {'id': 1, 'name': 'Dr. Sneha Shinde', 'specialization': 'Physiotherapy', 'service_id': 1, 'service_name': 'Physiotherapy Session'},
+            {'id': 2, 'name': 'Dr. Rahul Patil', 'specialization': 'Dentist', 'service_id': 2, 'service_name': 'Dental Consultation'},
+            {'id': 3, 'name': 'Dr. Atharva Jadhav', 'specialization': 'Skin Specialist', 'service_id': 3, 'service_name': 'Skin Consultation'},
+        ]
+
+        state = BookingConversationState(channel="voice", last_user_message="")
+        response = AIMessage(content="I recommend Dr. Anjali Mehta for your appointment.")
+        with patch("app.agents.graph.get_doctors", new=AsyncMock(return_value=mock_doctors)):
+            validated = await _validate_and_fix_response(response, state)
+
+        assert "Dr. Anjali Mehta" not in validated.content
+        assert "We have Dr. Sneha Shinde for Physiotherapy, Dr. Rahul Patil for Dentist, and Dr. Atharva Jadhav for Skin Specialist. Who would you like to see?" in validated.content
+
+    @pytest.mark.asyncio
+    async def test_real_doctor_untouched(self):
+        """Reply with a real doctor is untouched."""
+        from unittest.mock import AsyncMock, patch
+        from app.agents.state import BookingConversationState
+        from langchain_core.messages import AIMessage
+        from app.agents.graph import _validate_and_fix_response
+
+        mock_doctors = [
+            {'id': 1, 'name': 'Dr. Sneha Shinde', 'specialization': 'Physiotherapy', 'service_id': 1, 'service_name': 'Physiotherapy Session'},
+            {'id': 2, 'name': 'Dr. Rahul Patil', 'specialization': 'Dentist', 'service_id': 2, 'service_name': 'Dental Consultation'},
+            {'id': 3, 'name': 'Dr. Atharva Jadhav', 'specialization': 'Skin Specialist', 'service_id': 3, 'service_name': 'Skin Consultation'},
+        ]
+
+        state = BookingConversationState(channel="text", last_user_message="")
+        response = AIMessage(content="I recommend Dr. Sneha Shinde for your appointment.")
+        with patch("app.agents.graph.get_doctors", new=AsyncMock(return_value=mock_doctors)):
+            validated = await _validate_and_fix_response(response, state)
+
+        assert validated.content == response.content
+        assert "Our doctors are" not in validated.content
+
+    @pytest.mark.asyncio
+    async def test_doctor_in_user_message_untouched(self):
+        """'Dr. Mehta' is untouched when user's message contained 'Dr. Mehta'."""
+        from unittest.mock import AsyncMock, patch
+        from app.agents.state import BookingConversationState
+        from langchain_core.messages import AIMessage
+        from app.agents.graph import _validate_and_fix_response
+
+        mock_doctors = [
+            {'id': 1, 'name': 'Dr. Sneha Shinde', 'specialization': 'Physiotherapy', 'service_id': 1, 'service_name': 'Physiotherapy Session'},
+            {'id': 2, 'name': 'Dr. Rahul Patil', 'specialization': 'Dentist', 'service_id': 2, 'service_name': 'Dental Consultation'},
+            {'id': 3, 'name': 'Dr. Atharva Jadhav', 'specialization': 'Skin Specialist', 'service_id': 3, 'service_name': 'Skin Consultation'},
+        ]
+
+        # User mentioned "Dr. Mehta" in their message
+        state = BookingConversationState(channel="text", last_user_message="I don't have a Dr. Mehta")
+        response = AIMessage(content="Dr. Mehta is not available, but Dr. Sneha Shinde is.")
+        with patch("app.agents.graph.get_doctors", new=AsyncMock(return_value=mock_doctors)):
+            validated = await _validate_and_fix_response(response, state)
+
+        # Should NOT be replaced because user mentioned "Dr. Mehta"
+        assert validated.content == response.content
+        assert "Our doctors are" not in validated.content

@@ -393,3 +393,17 @@ def reset_rate_limiter():
     rl_module._limiter = None
     yield
     rl_module._limiter = None
+
+
+@pytest.fixture(autouse=True)
+def reset_doctor_cache():
+    """Reset the singleton doctor cache before and after each test."""
+    import asyncio
+
+    from app.services.doctor_cache import DoctorCache
+
+    DoctorCache._instance = None
+    DoctorCache._lock = asyncio.Lock()
+    yield
+    DoctorCache._instance = None
+    DoctorCache._lock = asyncio.Lock()

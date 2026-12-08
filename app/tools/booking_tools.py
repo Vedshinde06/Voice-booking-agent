@@ -28,7 +28,7 @@ from langchain_core.tools import tool, InjectedToolCallId
 from langgraph.prebuilt import InjectedState
 from langgraph.types import Command
 
-from app.schemas.booking import AvailabilityRequest, BookingRequest
+from app.schemas.booking import AvailabilityRequest, BookingRequest, BookingEnriched
 from app.tools.availability import check_availability as check_availability_backend
 from app.tools.booking import create_booking as create_booking_backend
 from app.core.http_client import get_http_client
@@ -241,7 +241,7 @@ async def register_user(
                     update={
                         "messages": [
                             ToolMessage(
-                                content=f"Existing user found: id={user_id}, name={existing_name}",
+                                content=f"Welcome back, {existing_name}! You're already registered.",
                                 tool_call_id=tool_call_id,
                             )
                         ],
@@ -264,7 +264,7 @@ async def register_user(
                         update={
                             "messages": [
                                 ToolMessage(
-                                    content=f"New user created: id={user_id}, name={name.strip()}",
+                                    content=f"Thanks, {name.strip()}! You're now registered.",
                                     tool_call_id=tool_call_id,
                                 )
                             ],
@@ -616,7 +616,7 @@ async def confirm_booking(
     so user can modify time without re-specifying; clear offered_slots
     and selected_slot. Keep user_id/name/phone.
     """
-    logger.info("confirm_booking tool called")
+    logger.info("confirm_booking tool called, provider_id=%s, service_id=%s", state.provider_id, state.service_id)
 
     if state.user_id is None:
         return Command(
@@ -675,6 +675,56 @@ async def confirm_booking(
     try:
         booking = await create_booking_backend(request)
 
+        # Enrich booking with provider/service names for the UI
+        provider_name = "Unknown"
+        specialization = "Unknown"
+        service_name = "Unknown"
+        logger.info(f"Enriching booking for provider_id={state.provider_id}, service_id={state.service_id}")
+        try:
+            async with get_http_client() as client:
+                # Fetch provider details
+                prov_response = await client.get(f"/providers/{state.provider_id}")
+                logger.info(f"Provider response: status={prov_response.status_code}, success={prov_response.is_success}")
+                if prov_response.is_success:
+                    prov_data = prov_response.json()
+                    provider_name = prov_data.get("name", "Unknown")
+                    specialization = prov_data.get("specialization", "Unknown")
+                    logger.info(f"Provider data: name={provider_name}, specialization={specialization}")
+
+                # Fetch service details
+                svc_response = await client.get(f"/services/{state.service_id}")
+                logger.info(f"Service response: status={svc_response.status_code}, success={svc_response.is_success}")
+                if svc_response.is_success:
+                    svc_data = svc_response.json()
+                    service_name = svc_data.get("name", "Unknown")
+                    logger.info(f"Service data: name={service_name}")
+        except Exception as enrich_error:
+            logger.warning("Failed to enrich booking with provider/service names: %s", enrich_error, exc_info=True)
+
+        # Ensure start_time and end_time have Asia/Kolkata offset (+05:30)
+        # The backend returns timezone-aware or naive UTC; normalize to IST
+        start_time_ist = booking.start_time
+        end_time_ist = booking.end_time
+        if start_time_ist.tzinfo is None:
+            start_time_ist = start_time_ist.replace(tzinfo=ZoneInfo("UTC"))
+        if end_time_ist.tzinfo is None:
+            end_time_ist = end_time_ist.replace(tzinfo=ZoneInfo("UTC"))
+        start_time_ist = start_time_ist.astimezone(IST)
+        end_time_ist = end_time_ist.astimezone(IST)
+
+        enriched_booking = BookingEnriched(
+            appointment_id=booking.appointment_id,
+            provider_id=booking.provider_id,
+            provider_name=provider_name,
+            specialization=specialization,
+            service_id=booking.service_id,
+            service_name=service_name,
+            start_time=start_time_ist.isoformat(),
+            end_time=end_time_ist.isoformat(),
+            status=booking.status,
+        )
+        logger.info("Enriched booking: %s", enriched_booking.model_dump())
+
         return Command(
             update={
                 "messages": [
@@ -686,7 +736,7 @@ async def confirm_booking(
                         tool_call_id=tool_call_id,
                     )
                 ],
-                "booking": booking.model_dump(),
+                "booking": enriched_booking.model_dump(),
                 # Keep provider_id, service_id, date so user can modify time without re-specifying
                 # If they want a different doctor/date, they'll explicitly say so.
                 "offered_slots": [],

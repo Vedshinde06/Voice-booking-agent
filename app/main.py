@@ -18,9 +18,12 @@ from app.agents.checkpointer import init_checkpointer, close_checkpointer
 from app.agents.graph import create_booking_graph
 from app.core.config import get_settings
 from app.core.database import close_db, init_db
+from app.observability.logging_config import get_logger
 from app.routers import appointments, availability, providers, services, users, agent, voice_token
+from app.services.doctor_cache import get_doctors
 
 settings = get_settings()
+logger = get_logger(__name__)
 
 
 def get_actual_port() -> int:
@@ -81,6 +84,16 @@ async def lifespan(app: FastAPI):
 
     # Startup
     await init_db()
+
+    # Warm the doctor cache once. Best effort: a failure must not block startup.
+    try:
+        await get_doctors()
+    except Exception as e:
+        logger.error(
+            "Failed to warm doctor cache at startup: %s: %s",
+            type(e).__name__,
+            e,
+        )
 
     # Set the base URL for agent tools to call the backend
     # Use 127.0.0.1 instead of 0.0.0.0 for internal connections

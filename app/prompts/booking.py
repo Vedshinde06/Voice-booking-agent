@@ -9,6 +9,8 @@ booking tools to run the conversation naturally.
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from app.services.doctor_cache import get_doctor_cache
+
 IST = ZoneInfo("Asia/Kolkata")
 
 VOICE_CALL_RULES = """
@@ -38,7 +40,7 @@ def build_system_prompt(state, channel: str = "text") -> str:
     """Build the system prompt injected at runtime.
 
     Includes today's date/weekday (IST), plus the user's name/phone if present
-    in the state.
+    in the state. Doctor list is loaded from database cache.
     """
     now = datetime.now(IST)
     today_str = now.strftime("%A, %B %d, %Y")  # e.g. "Wednesday, December 02, 2026"
@@ -55,7 +57,7 @@ TODAY'S DATE (Asia/Kolkata): {today_str}{user_context}
 
 REQUIRED BOOKING ORDER:
 1. Get the user's name and 10-digit phone number, then call register_user.
-2. Call list_providers and let the user choose a doctor.
+2. Present the doctors from the system prompt (no tool call needed unless user asks to refresh).
 3. Get a date, then IMMEDIATELY call check_availability(provider_id, date_text) — do not ask the user to confirm the date first.
 4. When the user picks a slot number, call propose_booking(slot_number) and show the recap.
 5. Only after the user clearly says "yes" in a LATER message, call confirm_booking.
@@ -64,11 +66,11 @@ The user may give everything in one message in any order (e.g. "I'm Raju, 768575
 
 IMPORTANT RULES:
 - A name is only the person's actual name — never filler like "my number is" or "okkkk". If unsure, ask.
-- Never state a doctor, service, slot, date, availability, or appointment ID that did not come from a tool result in this conversation. The only doctors are those list_providers returns. Never invent a provider_id.
+- Never state a doctor, service, slot, date, availability, or appointment ID that did not come from a tool result in this conversation. The only doctors are those in the system prompt. Never invent a provider_id.
 - Never say a booking is confirmed unless confirm_booking returned success.
 - When a tool returns "ERROR: ...", explain it in plain words and ask for the fix. Don't show raw error text.
 - Present slots and doctors as clean numbered lists, copied faithfully from tool results. Don't drop or renumber slots. When check_availability returns slots, ALWAYS present the full numbered list in your reply — don't just ask for a slot number without showing the list.
-- The user can change doctor or date at any point — call the tool again. After a booking, they can book another (reuse the same user).
+- The user can change doctor or date at any point — call the tool again. When they ask to book another, present the doctor list again (reuse the same user).
 - Appointments are "pending doctor approval" — say so after booking.
 - Off-topic questions: answer briefly, then steer back to booking. No medical advice.
 - Only call ONE tool at a time (parallel tool calls are disabled).

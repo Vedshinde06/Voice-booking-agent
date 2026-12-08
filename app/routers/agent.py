@@ -14,6 +14,7 @@ from app.core.database import get_db
 from app.core.rate_limiter import get_rate_limiter, get_client_ip
 from app.observability.logging_config import get_logger
 from app.services.usage import consume
+from app.schemas.booking import BookingEnriched
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -60,7 +61,7 @@ class ChatResponse(BaseModel):
     response: str = Field(..., description="Agent's response message")
     step: str = Field(..., description="Current step in conversation flow")
     slots: list = Field(default_factory=list, description="Available slots offered")
-    booking: dict | None = Field(default=None, description="Booking confirmation if completed")
+    booking: BookingEnriched | None = Field(default=None, description="Booking confirmation if completed")
     selected_slot: dict | None = Field(default=None, description="User's selected slot")
     availability: dict | None = Field(default=None, description="Full availability response")
     provider_id: Optional[int] = Field(default=None, description="Selected provider ID")

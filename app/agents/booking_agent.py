@@ -124,7 +124,11 @@ class BookingAgent:
         try:
             current_state = await self.graph.aget_state(config)
             if current_state and current_state.values:
-                state = BookingConversationState(**current_state.values)
+                # Explicitly clear booking in the values dict before creating state
+                # This ensures the checkpointer merge doesn't restore old booking
+                values = dict(current_state.values)
+                values["booking"] = None
+                state = BookingConversationState(**values)
                 self.logger.info(
                     "Loaded existing state: turn=%d, user_id=%s, has_name=%s, has_phone=%s",
                     state.turn_count,
@@ -192,13 +196,18 @@ class BookingAgent:
         # Limit slots in response for voice
         response_text = _limit_slots_in_response(response_text)
 
+        # Booking is only present if created this turn (cleared at start)
+        booking_created = final_state.booking is not None
+        step = "completed" if booking_created else _compute_step(final_state)
+
+        # Booking is already enriched by the tool; just pass it through
+        booking_response = _serialize_datetime(final_state.booking) if booking_created else None
+
         return {
             "response": response_text,
-            "step": _compute_step(final_state),
+            "step": step,
             "slots": _serialize_datetime(final_state.offered_slots),
-            "booking": _serialize_datetime(final_state.booking)
-            if final_state.booking
-            else None,
+            "booking": booking_response,
             "selected_slot": _serialize_datetime(final_state.selected_slot)
             if final_state.selected_slot
             else None,
