@@ -16,19 +16,21 @@ export interface AvailabilityResponse {
 }
 
 export interface BookingResponse {
-  appointment_id: number;
-  user_id: number;
+  id: number;
   provider_id: number;
+  provider_name: string;
+  specialization: string;
   service_id: number;
-  start_time: string;  // ISO datetime
-  end_time: string;    // ISO datetime
+  service_name: string;
+  start_time: string;  // ISO 8601 with +05:30
+  end_time: string;    // ISO 8601 with +05:30
   status: string;
-  notes: string | null;
-  created_at: string;  // ISO datetime
 }
 
 export type ChatStep =
-  | "collect_info"
+  | "collect_user"
+  | "choose_provider"
+  | "collect_date"
   | "offer_slots"
   | "await_confirmation"
   | "completed"
@@ -49,6 +51,8 @@ export interface ChatResponse {
   booking: BookingResponse | null;
   selected_slot: TimeSlot | null;
   availability: AvailabilityResponse | null;
+  provider_id: number | null;
+  service_id: number | null;
 }
 
 export interface Message {
@@ -56,6 +60,7 @@ export interface Message {
   role: "user" | "agent";
   content: string;
   timestamp: Date;
+  booking?: BookingResponse | null;  // Additive: attached when a booking is confirmed
 }
 
 export interface ChatError {

@@ -1,25 +1,107 @@
 /**
- * App shell — header, tab switch, centred card.
- * Voice panel is a placeholder in this step.
+ * App shell — header, two-column layout with progress sheet, chat panel.
  */
 import { useState } from "react";
 import { ChatWindow } from "./components/ChatWindow";
+import { VoiceCall } from "./components/VoiceCall";
 import { useChat } from "./hooks/useChat";
 
 type Tab = "voice" | "chat";
 
+const PROGRESS_STEPS = [
+  { key: "collect_user", label: "Your details" },
+  { key: "choose_provider", label: "Choose a doctor" },
+  { key: "collect_date", label: "Pick a day and time" },
+  { key: "await_confirmation", label: "Confirm" },
+] as const;
+
+function mapStepToProgress(step: string): number {
+  switch (step) {
+    case "collect_user":
+      return 0;
+    case "choose_provider":
+      return 1;
+    case "collect_date":
+    case "offer_slots":
+      return 2;
+    case "await_confirmation":
+      return 3;
+    case "completed":
+      return 4;
+    default:
+      return 0;
+  }
+}
+
+function ProgressSheet({ step }: { step: string }) {
+  const progressIndex = mapStepToProgress(step);
+
+  return (
+    <nav aria-label="Booking progress" className="mt-8">
+      <ol className="space-y-5 relative">
+        {/* Connector line */}
+        <div
+          className="absolute left-[8px] top-0 h-full w-px bg-line pointer-events-none"
+          aria-hidden="true"
+        />
+        {PROGRESS_STEPS.map((s, i) => {
+          const isDone = i < progressIndex || (step === "completed" && i < 4);
+          const isCurrent = i === progressIndex && step !== "completed";
+
+          return (
+            <li key={s.key} className="relative flex items-start gap-3">
+              <div
+                className={`relative flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors duration-200 ${
+                  isDone
+                    ? "bg-accent border-accent"
+                    : isCurrent
+                    ? "bg-surface border-accent"
+                    : "bg-surface border-line"
+                }`}
+                aria-current={isCurrent ? "step" : undefined}
+              >
+                {isDone ? (
+                  <svg
+                    className="w-3 h-3 text-white"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={3}
+                    aria-hidden="true"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                ) : isCurrent ? (
+                  <span className="w-2 h-2 rounded-full bg-accent" aria-hidden="true" />
+                ) : null}
+              </div>
+              <span
+                className={`text-sm leading-tight mt-0.5 transition-colors duration-200 ${
+                  isDone || isCurrent ? "text-ink font-medium" : "text-ink-soft"
+                }`}
+              >
+                {s.label}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
 function App() {
   const [activeTab, setActiveTab] = useState<Tab>("voice");
-  const { messages, loading, error, send, retry, reset } = useChat();
+  const { messages, loading, error, send, retry, reset, currentStep } = useChat();
 
   return (
     <div className="min-h-screen bg-page">
       {/* Header */}
       <header className="h-16 border-b border-line bg-surface">
-        <div className="max-w-5xl mx-auto px-6 h-full flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-8 h-full flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="w-6 h-6 rounded-md bg-accent" aria-hidden="true" />
-            <span className="font-semibold text-ink">Booking Assistant</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-accent" aria-hidden="true" />
+            <span className="font-serif text-xl font-semibold text-ink">Booking Assistant</span>
           </div>
           <nav className="inline-flex rounded-full bg-muted p-1" role="tablist" aria-label="Interface selection">
             <button
@@ -59,44 +141,85 @@ function App() {
         Best viewed on a desktop browser.
       </div>
 
-      {/* Main card */}
-      <main className="max-w-3xl mx-auto px-6 py-8">
-        <div className="rounded-2xl border border-line bg-surface shadow-sm overflow-hidden h-[calc(100vh-14rem)] min-h-[520px] max-h-[760px]">
-          {/* Voice panel — placeholder */}
-          <div
-            id="panel-voice"
-            role="tabpanel"
-            aria-labelledby="tab-voice"
-            hidden={activeTab !== "voice"}
-            className="h-full flex items-center justify-center px-6"
-          >
-            <p className="text-ink-soft">Voice call is being redesigned.</p>
-          </div>
+      {/* Main two-column layout */}
+      <main className="max-w-6xl mx-auto px-8 py-8">
+        <div className="hidden min-[900px]:grid grid-cols-[300px_minmax(0,1fr)] gap-10 h-[calc(100vh-4rem)] items-stretch">
+          {/* Left column: Progress sheet (hidden on Voice tab) */}
+          <aside className="sticky top-8 self-start px-4">
+            <h1 className="font-serif text-3xl font-semibold leading-tight text-ink">Book a visit</h1>
+            <p className="text-sm text-ink-soft mt-3">
+              Tell the assistant who you'd like to see and when. The doctor approves every booking.
+            </p>
+            {activeTab === "chat" && <ProgressSheet step={currentStep} />}
+            <p className="mt-10 text-xs text-ink-soft">
+              Demo project. Please don't share real personal information.
+            </p>
+          </aside>
 
-          {/* Chat panel */}
-          <div
-            id="panel-chat"
-            role="tabpanel"
-            aria-labelledby="tab-chat"
-            hidden={activeTab !== "chat"}
-            className="h-full"
-          >
-            <ChatWindow
-              messages={messages}
-              loading={loading}
-              error={error}
-              onSend={send}
-              onRetry={retry}
-              onNewChat={reset}
-            />
+          {/* Right column: Active panel */}
+          <div className="min-h-0 flex flex-col">
+            {/* Voice panel */}
+            <div
+              id="panel-voice"
+              role="tabpanel"
+              aria-labelledby="tab-voice"
+              hidden={activeTab !== "voice"}
+              className="flex-1"
+            >
+              <VoiceCall />
+            </div>
+
+            {/* Chat panel */}
+            <div
+              id="panel-chat"
+              role="tabpanel"
+              aria-labelledby="tab-chat"
+              hidden={activeTab !== "chat"}
+              className="flex-1 rounded-2xl border border-line bg-surface flex flex-col overflow-hidden"
+            >
+              <ChatWindow
+                messages={messages}
+                loading={loading}
+                error={error}
+                onSend={send}
+                onRetry={retry}
+                onNewChat={reset}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Single column fallback below 900px */}
+        <div className="min-[900px]:hidden">
+          <div className="rounded-2xl border border-line bg-surface flex flex-col overflow-hidden h-[calc(100vh-4rem)] min-h-[520px] max-h-[760px]">
+            <div
+              id="panel-voice"
+              role="tabpanel"
+              aria-labelledby="tab-voice"
+              hidden={activeTab !== "voice"}
+              className="flex-1"
+            >
+              <VoiceCall />
+            </div>
+            <div
+              id="panel-chat"
+              role="tabpanel"
+              aria-labelledby="tab-chat"
+              hidden={activeTab !== "chat"}
+              className="flex-1"
+            >
+              <ChatWindow
+                messages={messages}
+                loading={loading}
+                error={error}
+                onSend={send}
+                onRetry={retry}
+                onNewChat={reset}
+              />
+            </div>
           </div>
         </div>
       </main>
-
-      {/* Footer */}
-      <footer className="text-center text-xs text-ink-soft py-6">
-        Demo project. Please don't share real personal information.
-      </footer>
     </div>
   );
 }

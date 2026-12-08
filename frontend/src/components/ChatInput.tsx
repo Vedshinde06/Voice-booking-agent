@@ -51,64 +51,66 @@ export function ChatInput({ onSend, disabled, onRetry, error }: ChatInputProps) 
   }, []);
 
   return (
-    <div className="border-t border-line p-4">
-      {error && onRetry && (
-        <div className="mb-3 flex items-center justify-between rounded-xl bg-danger-soft text-danger text-sm px-3 py-2" role="alert">
-          <span>{error.message}</span>
-          <button
-            type="button"
-            onClick={onRetry}
-            className="font-medium underline hover:no-underline"
+    <div className="border-t border-line px-6 py-4">
+      <div className="max-w-[640px] mx-auto">
+        {error && onRetry && (
+          <div
+            className="mb-3 flex items-center justify-between rounded-lg bg-danger-soft text-danger text-sm px-3 py-2"
+            role="alert"
           >
-            Retry
-          </button>
-        </div>
-      )}
+            <span>{error.message}</span>
+            <button
+              type="button"
+              onClick={onRetry}
+              className="font-medium underline hover:no-underline"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
-      <form onSubmit={handleSubmit} className="flex items-end gap-2">
-        <div className="flex-1 relative">
-          <textarea
-            ref={textareaRef}
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <div
             className={cn(
-              "flex-1 resize-none bg-transparent outline-none text-[15px] placeholder:text-ink-soft",
-              "focus:ring-0"
+              "rounded-xl border px-4 py-3 focus-within:border-accent transition-colors",
+              "bg-surface border-line"
             )}
-            placeholder="Type a message"
-            disabled={disabled}
-            onKeyDown={handleKeyDown}
-            onChange={handleInput}
-            rows={1}
-            aria-label="Chat message"
-            style={{ maxHeight: "160px" }}
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={disabled}
-          aria-label="Send"
-          className={cn(
-            "shrink-0 h-9 w-9 rounded-full flex items-center justify-center transition-colors",
-            disabled
-              ? "bg-line text-ink-soft cursor-wait"
-              : "bg-accent text-white hover:bg-accent-hover"
-          )}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="w-5 h-5 -ml-0.5"
-            aria-hidden="true"
           >
-            <path d="M22 2L11 13" />
-            <path d="M22 2l-7 20-4-9-9-4 20-7z" />
-          </svg>
-        </button>
-      </form>
+            <textarea
+              ref={textareaRef}
+              className={cn(
+                "w-full resize-none bg-transparent outline-none text-[16px] placeholder:text-ink-soft",
+                "focus:ring-0"
+              )}
+              placeholder="Type a message"
+              disabled={disabled}
+              onKeyDown={handleKeyDown}
+              onChange={handleInput}
+              rows={1}
+              aria-label="Chat message"
+              style={{ maxHeight: "160px" }}
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <button
+              type="submit"
+              disabled={disabled}
+              className={cn(
+                "h-9 px-4 rounded-lg text-sm font-medium transition-colors",
+                disabled
+                  ? "bg-line text-ink-soft cursor-wait"
+                  : "bg-accent text-white hover:bg-accent-hover"
+              )}
+            >
+              Send
+            </button>
+            <p className="text-xs text-ink-soft">
+              Enter to send. Shift+Enter for a new line.
+            </p>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

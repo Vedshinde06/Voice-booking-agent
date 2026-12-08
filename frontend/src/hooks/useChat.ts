@@ -3,7 +3,7 @@
  */
 import { useState, useCallback, useRef, useEffect } from "react";
 import { sendMessage } from "../api/chat";
-import type { Message, ChatError } from "../types";
+import type { Message, ChatError, ChatStep } from "../types";
 
 function getInitialSessionId(): string {
   const stored = localStorage.getItem("booking_session_id");
@@ -17,6 +17,7 @@ export function useChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<ChatError | null>(null);
+  const [currentStep, setCurrentStep] = useState<ChatStep>("collect_user");
   const sessionIdRef = useRef<string>(getInitialSessionId());
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -57,11 +58,17 @@ export function useChat() {
       try {
         const response = await sendMessage(message.trim(), sessionIdRef.current);
 
+        // Update step from response
+        if (response.step) {
+          setCurrentStep(response.step);
+        }
+
         const agentMessage: Message = {
           id: crypto.randomUUID(),
           role: "agent",
           content: response.response,
           timestamp: new Date(),
+          booking: response.booking ?? undefined,
         };
 
         setMessages((prev) => [...prev, agentMessage]);
@@ -102,6 +109,7 @@ export function useChat() {
     setMessages([greeting]);
     setError(null);
     setLoading(false);
+    setCurrentStep("collect_user");
   }, []);
 
   return {
@@ -112,5 +120,6 @@ export function useChat() {
     retry,
     reset,
     sessionId: sessionIdRef.current,
+    currentStep,
   };
 }
