@@ -145,7 +145,15 @@ def create_test_tables(sync_engine):
     """Create all tables in the test database once per session."""
     from app.core.base import Base
     # Import all models so they're registered in Base.metadata
-    from app.models import appointment, provider, service, user, usage  # noqa: F401
+    from app.models import (  # noqa: F401
+        appointment,
+        otp,
+        patient_session,
+        provider,
+        service,
+        user,
+        usage,
+    )
     Base.metadata.create_all(sync_engine)
     yield
     Base.metadata.drop_all(sync_engine)
@@ -157,7 +165,15 @@ def create_test_tables(sync_engine):
 def clean_tables(request, sync_engine):
     """Clean all tables between tests using sync engine for guaranteed visibility."""
     from app.core.base import Base
-    from app.models import appointment, provider, service, user, usage  # noqa: F401
+    from app.models import (  # noqa: F401
+        appointment,
+        otp,
+        patient_session,
+        provider,
+        service,
+        user,
+        usage,
+    )
     from sqlalchemy import text
     
     # Get all table names in reverse order for foreign key constraints

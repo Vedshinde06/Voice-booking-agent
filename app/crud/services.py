@@ -39,7 +39,7 @@ class CRUDService(CRUDBase[Service, ServiceCreate, ServiceUpdate]):
     ) -> Sequence[Service]:
         """Get multiple services with pagination."""
         result = await db.execute(
-            select(Service).order_by(Service.created_at.desc()).offset(skip).limit(limit)
+            select(Service).order_by(Service.name).offset(skip).limit(limit)
         )
         return result.scalars().all()
 

@@ -1,10 +1,13 @@
 /**
- * App shell — header, two-column layout with progress sheet, chat panel.
+ * App shell — routes between the patient booking experience and the provider
+ * portal, then renders the patient header and two-column layout.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChatWindow } from "./components/ChatWindow";
 import { VoiceCall } from "./components/VoiceCall";
 import { useChat } from "./hooks/useChat";
+import { useHashRoute } from "./hooks/useHashRoute";
+import { ProviderPortal } from "./provider/ProviderPortal";
 
 type Tab = "voice" | "chat";
 
@@ -90,7 +93,7 @@ function ProgressSheet({ step }: { step: string }) {
   );
 }
 
-function App() {
+function PatientApp() {
   const [activeTab, setActiveTab] = useState<Tab>("voice");
   const { messages, loading, error, send, retry, reset, currentStep } = useChat();
 
@@ -103,36 +106,45 @@ function App() {
             <span className="w-2.5 h-2.5 rounded-full bg-accent" aria-hidden="true" />
             <span className="font-serif text-xl font-semibold text-ink">Booking Assistant</span>
           </div>
-          <nav className="inline-flex rounded-full bg-muted p-1" role="tablist" aria-label="Interface selection">
-            <button
-              role="tab"
-              id="tab-voice"
-              aria-selected={activeTab === "voice"}
-              aria-controls="panel-voice"
-              onClick={() => setActiveTab("voice")}
-              className={`h-9 px-4 rounded-full text-sm font-medium transition-colors duration-150 ${
-                activeTab === "voice"
-                  ? "bg-surface text-ink shadow-sm"
-                  : "text-ink-soft hover:text-ink"
-              }`}
+          <div className="flex items-center gap-2 sm:gap-4">
+            <nav className="inline-flex rounded-full bg-muted p-1" role="tablist" aria-label="Interface selection">
+              <button
+                role="tab"
+                id="tab-voice"
+                aria-selected={activeTab === "voice"}
+                aria-controls="panel-voice"
+                onClick={() => setActiveTab("voice")}
+                className={`h-9 px-3 sm:px-4 rounded-full text-sm font-medium transition-colors duration-150 ${
+                  activeTab === "voice"
+                    ? "bg-surface text-ink shadow-sm"
+                    : "text-ink-soft hover:text-ink"
+                }`}
+              >
+                Voice
+              </button>
+              <button
+                role="tab"
+                id="tab-chat"
+                aria-selected={activeTab === "chat"}
+                aria-controls="panel-chat"
+                onClick={() => setActiveTab("chat")}
+                className={`h-9 px-3 sm:px-4 rounded-full text-sm font-medium transition-colors duration-150 ${
+                  activeTab === "chat"
+                    ? "bg-surface text-ink shadow-sm"
+                    : "text-ink-soft hover:text-ink"
+                }`}
+              >
+                Chat
+              </button>
+            </nav>
+            <a
+              href="#/provider"
+              className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full bg-accent-soft px-3 text-xs font-medium text-accent transition-colors hover:bg-accent hover:text-white sm:px-4 sm:text-sm"
             >
-              Voice
-            </button>
-            <button
-              role="tab"
-              id="tab-chat"
-              aria-selected={activeTab === "chat"}
-              aria-controls="panel-chat"
-              onClick={() => setActiveTab("chat")}
-              className={`h-9 px-4 rounded-full text-sm font-medium transition-colors duration-150 ${
-                activeTab === "chat"
-                  ? "bg-surface text-ink shadow-sm"
-                  : "text-ink-soft hover:text-ink"
-              }`}
-            >
-              Chat
-            </button>
-          </nav>
+              Provider portal
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
         </div>
       </header>
 
@@ -222,6 +234,16 @@ function App() {
       </main>
     </div>
   );
+}
+
+function App() {
+  const route = useHashRoute();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [route]);
+
+  return route === "provider" ? <ProviderPortal /> : <PatientApp />;
 }
 
 export default App;

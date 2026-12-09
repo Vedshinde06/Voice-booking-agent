@@ -88,6 +88,30 @@ async def test_health_endpoint_public_in_production():
         assert resp.json()["status"] == "healthy"
 
 
+@pytest.mark.asyncio
+async def test_patient_auth_public_in_production():
+    """POST /patient/auth/request-otp works without X-Internal-Key in production."""
+    app = _create_test_app("production", "test-secret-key-123", "https://app.example.com")
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.post(
+            "/patient/auth/request-otp", json={"phone": "9999999999"}
+        )
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["sent"] is True
+
+
+@pytest.mark.asyncio
+async def test_patient_me_requires_session_in_production():
+    """GET /patient/me returns 401 without a bearer token in production."""
+    app = _create_test_app("production", "test-secret-key-123", "https://app.example.com")
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.get("/patient/me")
+        assert resp.status_code == 401
+
+
+
 # =====================================================================
 # Test 2: Development mode open
 # =====================================================================
@@ -189,6 +213,25 @@ async def test_cors_blocked_origin():
         )
         # Should not allow the origin
         assert resp.headers.get("access-control-allow-origin") != "https://evil.example"
+
+
+@pytest.mark.asyncio
+async def test_cors_allows_authorization_header():
+    """Preflight for a bearer-token request allows the Authorization header."""
+    app = _create_test_app("development", cors_origins="http://localhost:5173")
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.options(
+            "/patient/me",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "authorization",
+            },
+        )
+        allowed_headers = resp.headers.get("access-control-allow-headers", "").lower()
+        assert "authorization" in allowed_headers
+
 
 
 # =====================================================================
@@ -329,10 +372,14 @@ async def test_seed_if_empty_idempotent():
     import app.models.service as service_model
     import app.models.user as user_model
     import app.models.appointment as appointment_model
+    import app.models.otp as otp_model
+    import app.models.patient_session as patient_session_model
     importlib.reload(provider_model)
     importlib.reload(service_model)
     importlib.reload(user_model)
     importlib.reload(appointment_model)
+    importlib.reload(otp_model)
+    importlib.reload(patient_session_model)
     import scripts.seed_if_empty as seed_module
     importlib.reload(seed_module)
 
@@ -380,6 +427,8 @@ async def test_seed_if_empty_idempotent():
     importlib.reload(service_model)
     importlib.reload(user_model)
     importlib.reload(appointment_model)
+    importlib.reload(otp_model)
+    importlib.reload(patient_session_model)
     # Reload usage model
     import app.models.usage as usage_model
     importlib.reload(usage_model)
@@ -414,6 +463,10 @@ def test_reset_and_seed_production_refusal():
     importlib.reload(service_model)
     importlib.reload(user_model)
     importlib.reload(appointment_model)
+    import app.models.otp as otp_model
+    import app.models.patient_session as patient_session_model
+    importlib.reload(otp_model)
+    importlib.reload(patient_session_model)
     import app.models.usage as usage_model
     importlib.reload(usage_model)
 
@@ -441,6 +494,8 @@ def test_reset_and_seed_production_refusal():
         importlib.reload(service_model)
         importlib.reload(user_model)
         importlib.reload(appointment_model)
+        importlib.reload(otp_model)
+        importlib.reload(patient_session_model)
         importlib.reload(usage_model)
 
 

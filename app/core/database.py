@@ -12,7 +12,7 @@ from app.core.base import Base
 from app.core.config import get_settings
 
 # Import models to register them with Base.metadata
-from app.models import appointment, provider, service, user, usage  # noqa: F401
+from app.models import appointment, otp, patient_session, provider, service, user, usage  # noqa: F401
 
 settings = get_settings()
 

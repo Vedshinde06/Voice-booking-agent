@@ -1,0 +1,149 @@
+/**
+ * Typed client for the provider portal APIs.
+ *
+ * All requests go through the Vite proxy (`/provider-api`) so the browser never
+ * issues a cross-origin PATCH, which the backend CORS policy does not allow.
+ */
+import type { Appointment, AppointmentStatus, Patient, Provider, Service } from "./types";
+
+const API_BASE = (import.meta.env.VITE_PROVIDER_API_BASE ?? "/provider-api").replace(/\/$/, "");
+const REQUEST_TIMEOUT_MS = 10_000;
+
+export class ProviderApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = "ProviderApiError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function extractError(status: number, body: unknown): ProviderApiError {
+  if (body && typeof body === "object" && "detail" in body) {
+    const detail = (body as { detail: unknown }).detail;
+
+    if (typeof detail === "string") {
+      return new ProviderApiError(detail, status);
+    }
+
+    if (Array.isArray(detail) && detail.length > 0) {
+      const first = detail[0] as { msg?: unknown };
+      const message = typeof first?.msg === "string" ? first.msg : "Validation failed";
+      return new ProviderApiError(message, status);
+    }
+
+    if (detail && typeof detail === "object") {
+      const parsed = detail as { message?: unknown; code?: unknown };
+      const message = typeof parsed.message === "string" ? parsed.message : "Request failed";
+      const code = typeof parsed.code === "string" ? parsed.code : undefined;
+      return new ProviderApiError(message, status, code);
+    }
+  }
+
+  return new ProviderApiError(`Request failed (${status})`, status);
+}
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "AbortError";
+}
+
+async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  signal?: AbortSignal
+): Promise<T> {
+  const controller = new AbortController();
+  const abortFromCaller = () => controller.abort();
+  signal?.addEventListener("abort", abortFromCaller);
+
+  const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers ?? {}),
+      },
+    });
+
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw extractError(response.status, body);
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
+    return (await response.json()) as T;
+  } catch (error) {
+    if (error instanceof ProviderApiError) {
+      throw error;
+    }
+    if (signal?.aborted) {
+      throw new DOMException("Request aborted", "AbortError");
+    }
+    if (isAbortError(error)) {
+      throw new ProviderApiError("Request timed out. Check the backend and try again.", 0);
+    }
+    throw new ProviderApiError("Could not reach the server. Check the backend and try again.", 0);
+  } finally {
+    window.clearTimeout(timeout);
+    signal?.removeEventListener("abort", abortFromCaller);
+  }
+}
+
+export function listProviders(signal?: AbortSignal): Promise<Provider[]> {
+  return request<Provider[]>("/providers?active_only=true&limit=1000", {}, signal);
+}
+
+export function listPatients(signal?: AbortSignal): Promise<Patient[]> {
+  return request<Patient[]>("/users?limit=1000", {}, signal);
+}
+
+/**
+ * Services are fetched per provider so the portal only loads services for the
+ * doctors it can select. Provider lists are small, so this stays cheap.
+ */
+export async function listServicesForProviders(
+  providerIds: number[],
+  signal?: AbortSignal
+): Promise<Service[]> {
+  if (providerIds.length === 0) return [];
+
+  const batches = await Promise.all(
+    providerIds.map((providerId) =>
+      request<Service[]>(
+        `/services?provider_id=${providerId}&limit=1000`,
+        {},
+        signal
+      )
+    )
+  );
+
+  return batches.flat();
+}
+
+export function listAppointments(signal?: AbortSignal): Promise<Appointment[]> {
+  return request<Appointment[]>("/appointments?limit=1000", {}, signal);
+}
+
+export function updateAppointmentStatus(
+  appointmentId: number,
+  status: AppointmentStatus,
+  signal?: AbortSignal
+): Promise<Appointment> {
+  return request<Appointment>(
+    `/appointments/${appointmentId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    },
+    signal
+  );
+}

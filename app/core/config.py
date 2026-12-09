@@ -82,6 +82,10 @@ class Settings(BaseSettings):
     # Set to "1" to use in-memory checkpointer (for testing)
     use_memory_checkpointer: str = "0"
 
+    # Patient OTP / session
+    otp_mode: str = "demo"  # "demo" | "disabled"
+    secret_key: str = ""  # required in production for HMAC of OTP codes
+
     def is_production(self) -> bool:
         return self.environment == "production"
 

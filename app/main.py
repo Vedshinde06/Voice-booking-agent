@@ -19,7 +19,16 @@ from app.agents.graph import create_booking_graph
 from app.core.config import get_settings
 from app.core.database import close_db, init_db
 from app.observability.logging_config import get_logger
-from app.routers import appointments, availability, providers, services, users, agent, voice_token
+from app.routers import (
+    agent,
+    appointments,
+    availability,
+    patient,
+    providers,
+    services,
+    users,
+    voice_token,
+)
 from app.services.doctor_cache import get_doctors
 
 settings = get_settings()
@@ -73,6 +82,11 @@ async def lifespan(app: FastAPI):
         if not settings.internal_api_key:
             raise RuntimeError(
                 "INTERNAL_API_KEY must be set in production. "
+                "Generate with: openssl rand -hex 32"
+            )
+        if not settings.secret_key:
+            raise RuntimeError(
+                "SECRET_KEY must be set in production. "
                 "Generate with: openssl rand -hex 32"
             )
         cors_origins = settings.get_cors_origins()
@@ -133,7 +147,7 @@ app.add_middleware(
     allow_origins=settings.get_cors_origins(),
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 
@@ -172,9 +186,10 @@ async def health_check() -> HealthResponse:
 
 
 # Include routers with internal key protection for CRUD in production
-# Public endpoints (no key): GET /health, POST /agent/chat, POST /api/session-token
+# Public endpoints (no key): GET /health, POST /agent/chat, POST /api/session-token, /patient/auth/*
 app.include_router(agent)
 app.include_router(voice_token)
+app.include_router(patient)
 
 # CRUD routers - require X-Internal-Key in production
 app.include_router(users, dependencies=[Depends(verify_internal_key)])
