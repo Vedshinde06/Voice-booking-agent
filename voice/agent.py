@@ -140,6 +140,15 @@ class _StubLLM(LLM):
 server = AgentServer()
 
 
+def build_backend_client(cfg) -> BackendClient:
+    """Build the worker's backend client from config, including the internal key."""
+    return BackendClient(
+        base_url=cfg.backend_base_url,
+        timeout=cfg.backend_timeout_seconds,
+        internal_api_key=cfg.internal_api_key,
+    )
+
+
 @server.rtc_session()
 async def entrypoint(ctx: agents.JobContext):
     call_started_at = time.monotonic()
@@ -147,11 +156,7 @@ async def entrypoint(ctx: agents.JobContext):
 
     logger.info("worker internal key: %s", fingerprint(settings.internal_api_key))
 
-    # Create backend client
-    backend_client = BackendClient(
-        base_url=settings.backend_base_url,
-        timeout=settings.backend_timeout_seconds,
-    )
+    backend_client = build_backend_client(settings)
 
     session = AgentSession(
         stt=inference.STT(model=settings.stt_model, language=settings.stt_language),

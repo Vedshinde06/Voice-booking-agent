@@ -26,6 +26,8 @@ class BackendClient:
     _client: httpx.AsyncClient | None = None
 
     def __post_init__(self):
+        # Env values often carry a stray newline or space; a blank key means "no key".
+        self.internal_api_key = (self.internal_api_key or "").strip()
         if self._client is None:
             headers = {}
             if self.internal_api_key:
@@ -36,9 +38,9 @@ class BackendClient:
     def for_test(cls, base_url: str, timeout: float, client: httpx.AsyncClient, internal_api_key: str = "") -> "BackendClient":
         """Create a BackendClient with a pre-configured test client."""
         obj = cls(base_url=base_url, timeout=timeout, internal_api_key=internal_api_key, _client=client)
-        # Ensure headers are set on the test client
-        if internal_api_key:
-            client.headers["X-Internal-Key"] = internal_api_key
+        # Ensure headers are set on the test client (using the stripped key)
+        if obj.internal_api_key:
+            client.headers["X-Internal-Key"] = obj.internal_api_key
         return obj
 
     async def wake(self) -> None:
