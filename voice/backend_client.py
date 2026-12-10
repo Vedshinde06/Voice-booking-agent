@@ -6,6 +6,11 @@ from dataclasses import dataclass
 
 import httpx
 
+try:  # imported as voice.backend_client in the container
+    from .fingerprint import fingerprint
+except ImportError:  # imported as top-level backend_client (pythonpath=voice)
+    from fingerprint import fingerprint
+
 logger = logging.getLogger(__name__)
 
 BUSY_TEXT = "Sorry, I'm a little busy right now. Could you say that again in a moment?"
@@ -71,6 +76,10 @@ class BackendClient:
                 if not reply:
                     return ERROR_TEXT
                 return reply
+            elif response.status_code == 401:
+                sent = self._client.headers.get("X-Internal-Key")
+                logger.warning("backend 401: key sent %s", fingerprint(sent))
+                return ERROR_TEXT
             elif response.status_code == 503:
                 return BUSY_TEXT
             elif response.status_code == 429:

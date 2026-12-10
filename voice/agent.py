@@ -13,6 +13,7 @@ from .config import settings
 from .speech_text import speakable_for_tts
 from .idle_policy import IdlePolicy
 from .backend_client import BackendClient, BUSY_TEXT, ERROR_TEXT
+from .fingerprint import fingerprint
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -143,6 +144,8 @@ server = AgentServer()
 async def entrypoint(ctx: agents.JobContext):
     call_started_at = time.monotonic()
     session_closed = asyncio.Event()
+
+    logger.info("worker internal key: %s", fingerprint(settings.internal_api_key))
 
     # Create backend client
     backend_client = BackendClient(

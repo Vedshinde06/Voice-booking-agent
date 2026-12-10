@@ -14,6 +14,7 @@ from app.core.database import get_db
 from app.core.rate_limiter import get_rate_limiter, get_client_ip
 from app.observability.logging_config import get_logger
 from app.services.usage import consume
+from app.utils.fingerprint import fingerprint
 from app.schemas.booking import BookingEnriched
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -114,6 +115,11 @@ async def chat_with_agent(
     # --- Voice channel requires X-Internal-Key in production ---
     if is_prod and request.channel == "voice":
         if not x_internal_key or not secrets.compare_digest(x_internal_key, settings.internal_api_key):
+            logger.warning(
+                "voice key rejected: provided %s expected %s",
+                fingerprint(x_internal_key),
+                fingerprint(settings.internal_api_key),
+            )
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid or missing internal API key",
