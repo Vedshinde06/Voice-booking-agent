@@ -7,6 +7,7 @@ Provides:
 - FastAPI app with test DB
 - async client for testing
 """
+import asyncio
 import os
 import sys
 from collections.abc import AsyncGenerator

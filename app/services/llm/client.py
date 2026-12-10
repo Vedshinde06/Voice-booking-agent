@@ -12,12 +12,6 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage
 from langchain_core.output_parsers import PydanticOutputParser
 from pydantic import BaseModel
-from tenacity import (
-    AsyncRetrying,
-    retry_if_exception_type,
-    stop_after_attempt,
-    wait_exponential,
-)
 
 from app.core.config import get_settings
 from app.observability.llm_metrics import track_llm_call
@@ -29,6 +23,12 @@ T = TypeVar("T", bound=BaseModel)
 
 # Max wait time for auto-retry on rate limit (seconds)
 MAX_AUTO_RETRY_WAIT = 60
+# When a fallback provider is configured, cap the primary 429 wait.
+MAX_PRIMARY_WAIT_WITH_FALLBACK = 20
+
+# 4xx status codes that should trigger fallback (bad key / retired model) in addition to 429.
+FALLBACK_4XX_STATUS_CODES = {401, 403, 404, 410}
+_logged_primary_unavailable_statuses: set[int] = set()
 
 # Pattern to extract retry-after from Groq error message
 # e.g., "Please try again in 6m16.272s" or "Please try again in 30s"
@@ -119,6 +119,13 @@ class LLMClient:
             raise ValueError(f"{provider_key} is required but not set")
 
         self._client: Optional[BaseChatModel] = None
+        self._fallback_client: Optional["LLMClient"] = None
+        self._fallback_enabled = False
+        # Only the primary (non-fallback) client configures a provider fallback.
+        if provider is None:
+            fallback_provider = settings.resolved_llm_fallback_provider()
+            if fallback_provider == "groq" and self.provider != "groq" and settings.groq_api_key:
+                self._fallback_enabled = True
 
     def _create_client(self) -> BaseChatModel:
         """Create the appropriate chat model based on provider."""
@@ -196,7 +203,8 @@ class LLMClient:
             try:
                 result = await _call()
                 tracker.set_success(True)
-                logger.info(f"LLM call successful: model={self.model}, operation={operation}, response_type={type(result).__name__}")
+                logger.debug("LLM provider answered: provider=%s model=%s operation=%s", self.provider, self.model, operation)
+                logger.info("LLM call successful: model=%s, operation=%s, response_type=%s", self.model, operation, type(result).__name__)
                 return result
             except Exception as e:
                 error_msg = str(e)
@@ -205,30 +213,79 @@ class LLMClient:
                 if is_rate_limit:
                     retry_after = parse_retry_after(error_msg)
                     logger.warning(
-                        f"LLM rate limit hit: provider={self.provider}, model={self.model}, operation={operation}, "
-                        f"retry_after={retry_after}s"
+                        "LLM rate limit hit: provider=%s, model=%s, operation=%s, retry_after=%ss",
+                        self.provider,
+                        self.model,
+                        operation,
+                        retry_after,
                     )
 
-                    if retry_after is not None and retry_after <= MAX_AUTO_RETRY_WAIT:
-                        logger.info(f"Waiting {retry_after}s before retry (auto-retry)")
+                    max_wait = MAX_PRIMARY_WAIT_WITH_FALLBACK if self._fallback_enabled else MAX_AUTO_RETRY_WAIT
+                    if retry_after is not None and retry_after <= max_wait:
+                        logger.info("Waiting %ss before retry (auto-retry)", retry_after)
                         await asyncio.sleep(retry_after)
                         try:
                             result = await _call()
                             tracker.set_success(True)
-                            logger.info(f"LLM call successful after rate limit retry: provider={self.provider}, model={self.model}, operation={operation}")
+                            logger.debug("LLM provider answered: provider=%s model=%s operation=%s (after retry)", self.provider, self.model, operation)
+                            logger.info("LLM call successful after rate limit retry: provider=%s, model=%s, operation=%s", self.provider, self.model, operation)
                             return result
                         except Exception as retry_e:
+                            if self._should_fallback(retry_e):
+                                self._log_primary_unavailable(retry_e)
+                                fallback = self._get_fallback_client()
+                                if fallback is not None:
+                                    self._log_fallback(retry_e)
+                                    try:
+                                        result = await fallback.ainvoke_with_tools(messages, operation=operation)
+                                        tracker.set_fallback(True)
+                                        tracker.set_success(True)
+                                        return result
+                                    except Exception:
+                                        tracker.set_success(False, error_type=type(retry_e).__name__)
+                                        raise
                             tracker.set_success(False, error_type=type(retry_e).__name__)
-                            logger.error(f"LLM call failed after rate limit retry: provider={self.provider}, model={self.model}, operation={operation}, error={retry_e}")
+                            logger.error("LLM call failed after rate limit retry: provider=%s, model=%s, operation=%s, error=%s", self.provider, self.model, operation, type(retry_e).__name__)
                             raise
                     else:
+                        # If a fallback exists, prefer it over a long wait (or unknown retry-after).
+                        if self._should_fallback(e):
+                            self._log_primary_unavailable(e)
+                            fallback = self._get_fallback_client()
+                            if fallback is not None:
+                                self._log_fallback(e)
+                                try:
+                                    result = await fallback.ainvoke_with_tools(messages, operation=operation)
+                                    tracker.set_fallback(True)
+                                    tracker.set_success(True)
+                                    return result
+                                except Exception:
+                                    tracker.set_success(False, error_type="RateLimitExceeded")
+                                    if retry_after is not None:
+                                        e.retry_after = retry_after  # type: ignore[attr-defined]
+                                    raise
                         tracker.set_success(False, error_type="RateLimitExceeded")
                         if retry_after is not None:
                             e.retry_after = retry_after  # type: ignore[attr-defined]
                         raise
 
+                if self._should_fallback(e):
+                    self._log_primary_unavailable(e)
+                    fallback = self._get_fallback_client()
+                    if fallback is not None:
+                        self._log_fallback(e)
+                        try:
+                            result = await fallback.ainvoke_with_tools(messages, operation=operation)
+                            tracker.set_fallback(True)
+                            tracker.set_success(True)
+                            return result
+                        except Exception:
+                            tracker.set_success(False, error_type=type(e).__name__)
+                            logger.error("LLM call failed (primary and fallback): provider=%s, model=%s, operation=%s, error=%s", self.provider, self.model, operation, type(e).__name__)
+                            raise
+
                 tracker.set_success(False, error_type=type(e).__name__)
-                logger.error(f"LLM call failed: provider={self.provider}, model={self.model}, operation={operation}, error={e}")
+                logger.error("LLM call failed: provider=%s, model=%s, operation=%s, error=%s", self.provider, self.model, operation, type(e).__name__)
                 raise
 
     def _is_rate_limit_error(self, error_msg: str) -> bool:
@@ -248,6 +305,78 @@ class LLMClient:
                 or "rate limit" in error_lower
                 or "too many requests" in error_lower
             )
+
+    @staticmethod
+    def _status_code(exc: Exception) -> Optional[int]:
+        for attr in ("status_code", "code", "http_status"):
+            value = getattr(exc, attr, None)
+            if isinstance(value, int):
+                return value
+            if isinstance(value, str) and value.isdigit():
+                return int(value)
+        response = getattr(exc, "response", None)
+        value = getattr(response, "status_code", None)
+        if isinstance(value, int):
+            return value
+        return None
+
+    def _is_timeout_or_connection_error(self, exc: Exception) -> bool:
+        if isinstance(exc, (TimeoutError, ConnectionError, asyncio.TimeoutError)):
+            return True
+        name = type(exc).__name__.lower()
+        msg = str(exc).lower()
+        timeout_markers = ("timeout", "timed out", "deadline", "readtimeout", "connecttimeout")
+        conn_markers = ("connection", "connecterror", "dns", "name or service not known", "unreachable", "reset by peer")
+        return any(m in name or m in msg for m in timeout_markers + conn_markers)
+
+    def _should_fallback(self, exc: Exception) -> bool:
+        """Fallback on 429, selected 4xx (401/403/404/410), 5xx, timeout, or connection errors. Never on 400/422/other 4xx."""
+        if self._is_rate_limit_error(str(exc)):
+            return True
+        status = self._status_code(exc)
+        if status == 429:
+            return True
+        if status in FALLBACK_4XX_STATUS_CODES:
+            return True
+        if status is not None and 500 <= status <= 599:
+            return True
+        if status is not None and 400 <= status <= 499:
+            return False
+        return self._is_timeout_or_connection_error(exc)
+
+    def _log_primary_unavailable(self, exc: Exception) -> None:
+        """Log once per process per status code for known model/key unavailability."""
+        status = self._status_code(exc)
+        if status not in FALLBACK_4XX_STATUS_CODES:
+            return
+        if status in _logged_primary_unavailable_statuses:
+            return
+        _logged_primary_unavailable_statuses.add(status)
+        logger.error(
+            "Primary LLM unavailable (%s): check NVIDIA_MODEL and NVIDIA_API_KEY",
+            status,
+        )
+
+    def _get_fallback_client(self) -> Optional["LLMClient"]:
+        if not self._fallback_enabled:
+            return None
+        if self._fallback_client is None:
+            try:
+                self._fallback_client = LLMClient(provider="groq")
+            except Exception as exc:
+                logger.warning("LLM fallback unavailable: provider=groq error=%s", type(exc).__name__)
+                return None
+        return self._fallback_client
+
+    def _log_fallback(self, exc: Exception) -> None:
+        fallback = self._get_fallback_client()
+        fallback_name = fallback.provider if fallback else "groq"
+        logger.warning(
+            "LLM fallback used: %s->%s (%s)",
+            self.provider,
+            fallback_name,
+            type(exc).__name__,
+        )
 
     async def ainvoke(
         self,
@@ -295,7 +424,8 @@ class LLMClient:
             try:
                 result = await _call()
                 tracker.set_success(True)
-                logger.info(f"LLM call successful: model={self.model}, operation={operation}, response_type={type(result).__name__}")
+                logger.debug("LLM provider answered: provider=%s model=%s operation=%s", self.provider, self.model, operation)
+                logger.info("LLM call successful: model=%s, operation=%s, response_type=%s", self.model, operation, type(result).__name__)
                 return result
             except Exception as e:
                 error_msg = str(e)
@@ -304,30 +434,78 @@ class LLMClient:
                 if is_rate_limit:
                     retry_after = parse_retry_after(error_msg)
                     logger.warning(
-                        f"LLM rate limit hit: provider={self.provider}, model={self.model}, operation={operation}, "
-                        f"retry_after={retry_after}s"
+                        "LLM rate limit hit: provider=%s, model=%s, operation=%s, retry_after=%ss",
+                        self.provider,
+                        self.model,
+                        operation,
+                        retry_after,
                     )
 
-                    if retry_after is not None and retry_after <= MAX_AUTO_RETRY_WAIT:
-                        logger.info(f"Waiting {retry_after}s before retry (auto-retry)")
+                    max_wait = MAX_PRIMARY_WAIT_WITH_FALLBACK if self._fallback_enabled else MAX_AUTO_RETRY_WAIT
+                    if retry_after is not None and retry_after <= max_wait:
+                        logger.info("Waiting %ss before retry (auto-retry)", retry_after)
                         await asyncio.sleep(retry_after)
                         try:
                             result = await _call()
                             tracker.set_success(True)
-                            logger.info(f"LLM call successful after rate limit retry: provider={self.provider}, model={self.model}, operation={operation}")
+                            logger.debug("LLM provider answered: provider=%s model=%s operation=%s (after retry)", self.provider, self.model, operation)
+                            logger.info("LLM call successful after rate limit retry: provider=%s, model=%s, operation=%s", self.provider, self.model, operation)
                             return result
                         except Exception as retry_e:
+                            if self._should_fallback(retry_e):
+                                self._log_primary_unavailable(retry_e)
+                                fallback = self._get_fallback_client()
+                                if fallback is not None:
+                                    self._log_fallback(retry_e)
+                                    try:
+                                        result = await fallback.ainvoke(messages, response_model, operation=operation)
+                                        tracker.set_fallback(True)
+                                        tracker.set_success(True)
+                                        return result
+                                    except Exception:
+                                        tracker.set_success(False, error_type=type(retry_e).__name__)
+                                        raise
                             tracker.set_success(False, error_type=type(retry_e).__name__)
-                            logger.error(f"LLM call failed after rate limit retry: provider={self.provider}, model={self.model}, operation={operation}, error={retry_e}")
+                            logger.error("LLM call failed after rate limit retry: provider=%s, model=%s, operation=%s, error=%s", self.provider, self.model, operation, type(retry_e).__name__)
                             raise
                     else:
+                        if self._should_fallback(e):
+                            self._log_primary_unavailable(e)
+                            fallback = self._get_fallback_client()
+                            if fallback is not None:
+                                self._log_fallback(e)
+                                try:
+                                    result = await fallback.ainvoke(messages, response_model, operation=operation)
+                                    tracker.set_fallback(True)
+                                    tracker.set_success(True)
+                                    return result
+                                except Exception:
+                                    tracker.set_success(False, error_type="RateLimitExceeded")
+                                    if retry_after is not None:
+                                        e.retry_after = retry_after  # type: ignore[attr-defined]
+                                    raise
                         tracker.set_success(False, error_type="RateLimitExceeded")
                         if retry_after is not None:
                             e.retry_after = retry_after  # type: ignore[attr-defined]
                         raise
 
+                if self._should_fallback(e):
+                    self._log_primary_unavailable(e)
+                    fallback = self._get_fallback_client()
+                    if fallback is not None:
+                        self._log_fallback(e)
+                        try:
+                            result = await fallback.ainvoke(messages, response_model, operation=operation)
+                            tracker.set_fallback(True)
+                            tracker.set_success(True)
+                            return result
+                        except Exception:
+                            tracker.set_success(False, error_type=type(e).__name__)
+                            logger.error("LLM call failed (primary and fallback): provider=%s, model=%s, operation=%s, error=%s", self.provider, self.model, operation, type(e).__name__)
+                            raise
+
                 tracker.set_success(False, error_type=type(e).__name__)
-                logger.error(f"LLM call failed: provider={self.provider}, model={self.model}, operation={operation}, error={e}")
+                logger.error("LLM call failed: provider=%s, model=%s, operation=%s, error=%s", self.provider, self.model, operation, type(e).__name__)
                 raise
 
     async def ainvoke_with_fallback(

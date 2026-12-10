@@ -198,8 +198,7 @@ async def test_confirm_requires_later_turn(test_session_maker):
             error_found_d = True
             print(f"Error message (no affirmation): {update.content}")
             assert "The caller has not clearly said yes" in update.content
-            assert "Repeat the recap in one sentence" in update.content
-            assert "Shall I book it?" in update.content
+            assert "Tell them to reply 'yes' to confirm this booking, or say what they want to change." in update.content
     
     assert error_found_d, "confirm_booking should have returned an error when turn_count > proposed_at_turn but no affirmation"
     # Verify no booking was created

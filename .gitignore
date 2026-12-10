@@ -1,4 +1,4 @@
-# Python
+﻿# Python
 __pycache__/
 *.py[cod]
 *$py.class
@@ -30,8 +30,10 @@ ENV/
 .env
 .env.local
 .env.*.local
+.env.prod.local
 voice/.env
 !.env.example
+deploy/*.local
 
 # Node
 node_modules/
@@ -73,3 +75,9 @@ dmypy.json
 
 # Linting
 .ruff_cache/
+
+.env.*
+!.env.example
+
+.env.*
+!.env.example

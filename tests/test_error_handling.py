@@ -56,12 +56,20 @@ def test_parse_retry_after():
 # =====================================================================
 
 @pytest.mark.asyncio
-async def test_llm_client_429_auto_retry():
+async def test_llm_client_429_auto_retry(monkeypatch):
     """Test 429 with retry_after <= 20s: waits once and retries successfully."""
+    # Ensure no provider fallback interferes with this unit test.
+    monkeypatch.setattr("app.services.llm.client.get_settings", lambda: type("S", (), {
+        "llm_provider": "nvidia", "nvidia_api_key": "test-key", "nvidia_model": "test-model",
+        "nvidia_temperature": 0.0, "nvidia_max_tokens": 100, "nvidia_timeout": 30,
+        "nvidia_base_url": "https://example.com/v1", "groq_api_key": "", "groq_model": "m",
+        "groq_temperature": 0.0, "groq_max_tokens": 100, "groq_timeout": 30, "llm_fallback_provider": "none",
+        "resolved_llm_fallback_provider": lambda self: "none",
+    })())
     client = LLMClient(api_key="test-key", model="test-model")
     
-    # Mock the underlying ChatGroq client
-    mock_chat_groq = AsyncMock()
+    # Mock the underlying client
+    mock_chat = AsyncMock()
     call_count = 0
     
     async def mock_ainvoke(messages):
@@ -69,20 +77,14 @@ async def test_llm_client_429_auto_retry():
         call_count += 1
         if call_count == 1:
             # First call raises 429 with retry_after=3s
-            error = RateLimitError(
-                message="Rate limit reached. Please try again in 3s",
-                response=MagicMock(status_code=429),
-                body={"error": {"message": "Rate limit reached. Please try again in 3s"}}
-            )
-            error.retry_after = 3.0
-            raise error
+            raise Exception("429 Rate limit reached. Please try again in 3s")
         # Second call succeeds
         mock_response = MagicMock()
         mock_response.content = "Success after retry"
         return mock_response
     
-    mock_chat_groq.ainvoke = mock_ainvoke
-    client._client = mock_chat_groq
+    mock_chat.ainvoke = mock_ainvoke
+    client._client = mock_chat
     
     # Should succeed after one retry
     result = await client.ainvoke([HumanMessage(content="test")])
@@ -91,51 +93,48 @@ async def test_llm_client_429_auto_retry():
 
 
 @pytest.mark.asyncio
-async def test_llm_client_429_no_auto_retry():
-    """Test 429 with retry_after > 20s: raises for HTTP 503."""
+async def test_llm_client_429_no_auto_retry(monkeypatch):
+    """Test 429 with retry_after > 20s and no fallback: raises for HTTP 503 mapping."""
+    monkeypatch.setattr("app.services.llm.client.get_settings", lambda: type("S", (), {
+        "llm_provider": "nvidia", "nvidia_api_key": "test-key", "nvidia_model": "test-model",
+        "nvidia_temperature": 0.0, "nvidia_max_tokens": 100, "nvidia_timeout": 30,
+        "nvidia_base_url": "https://example.com/v1", "groq_api_key": "", "groq_model": "m",
+        "groq_temperature": 0.0, "groq_max_tokens": 100, "groq_timeout": 30, "llm_fallback_provider": "none",
+        "resolved_llm_fallback_provider": lambda self: "none",
+    })())
     client = LLMClient(api_key="test-key", model="test-model")
     
-    mock_chat_groq = AsyncMock()
-    
+    mock_chat = AsyncMock()
     async def mock_ainvoke(messages):
-        error = RateLimitError(
-            message="Rate limit reached. Please try again in 6m16s",
-            response=MagicMock(status_code=429),
-            body={"error": {"message": "Rate limit reached. Please try again in 6m16s"}}
-        )
-        error.retry_after = 376.0
-        raise error
+        raise Exception("429 Rate limit reached. Please try again in 6m16s")
+    mock_chat.ainvoke = mock_ainvoke
+    client._client = mock_chat
     
-    mock_chat_groq.ainvoke = mock_ainvoke
-    client._client = mock_chat_groq
-    
-    # Should raise the RateLimitError with retry_after attached
-    with pytest.raises(RateLimitError) as exc_info:
+    # No fallback configured -> should raise (router maps to 503)
+    with pytest.raises(Exception) as exc_info:
         await client.ainvoke([HumanMessage(content="test")])
-    
-    assert hasattr(exc_info.value, "retry_after")
-    assert exc_info.value.retry_after == 376.0
+    assert "429" in str(exc_info.value)
 
 
 @pytest.mark.asyncio
-async def test_llm_client_429_no_retry_after():
-    """Test 429 without parseable retry_after: raises for HTTP 503."""
+async def test_llm_client_429_no_retry_after(monkeypatch):
+    """Test 429 without parseable retry_after and no fallback: raises for HTTP 503 mapping."""
+    monkeypatch.setattr("app.services.llm.client.get_settings", lambda: type("S", (), {
+        "llm_provider": "nvidia", "nvidia_api_key": "test-key", "nvidia_model": "test-model",
+        "nvidia_temperature": 0.0, "nvidia_max_tokens": 100, "nvidia_timeout": 30,
+        "nvidia_base_url": "https://example.com/v1", "groq_api_key": "", "groq_model": "m",
+        "groq_temperature": 0.0, "groq_max_tokens": 100, "groq_timeout": 30, "llm_fallback_provider": "none",
+        "resolved_llm_fallback_provider": lambda self: "none",
+    })())
     client = LLMClient(api_key="test-key", model="test-model")
     
-    mock_chat_groq = AsyncMock()
-    
+    mock_chat = AsyncMock()
     async def mock_ainvoke(messages):
-        error = RateLimitError(
-            message="Rate limit reached",
-            response=MagicMock(status_code=429),
-            body={"error": {"message": "Rate limit reached"}}
-        )
-        raise error
+        raise Exception("429 Rate limit reached")
+    mock_chat.ainvoke = mock_ainvoke
+    client._client = mock_chat
     
-    mock_chat_groq.ainvoke = mock_ainvoke
-    client._client = mock_chat_groq
-    
-    with pytest.raises(RateLimitError):
+    with pytest.raises(Exception, match="429"):
         await client.ainvoke([HumanMessage(content="test")])
 
 

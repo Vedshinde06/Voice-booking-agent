@@ -13,7 +13,7 @@ register_user_fn = register_user.coroutine
 class TestIsAffirmation:
     """Tests for is_affirmation function."""
 
-    # True cases
+    # True cases (includes required confirmation-bugfix cases + existing cases)
     @pytest.mark.parametrize("text", [
         "Yes.",
         "yes please",
@@ -21,8 +21,20 @@ class TestIsAffirmation:
         "Yes. Confirm.",
         "okay",
         "sure, book it",
-        "that's right",
         "Absolutely",
+        "Yes, please confirm the booking.",
+        "yes please book it",
+        "Yes, confirm",
+        "yes that works",
+        "sure go ahead",
+        "Yes, that's right",
+        "Yeah book it",
+        "ok confirm",
+        "Please confirm",
+        "go ahead",
+        "Yes thank you",
+        "yes?",
+        "absolutely",
     ])
     def test_affirmation_true(self, text):
         assert is_affirmation(text) is True, f"Expected True for: {text}"
@@ -31,6 +43,8 @@ class TestIsAffirmation:
     @pytest.mark.parametrize("text", [
         "Same time.",
         "Same thing.",
+        "that's right",
+        "that's right.",
         "Nine AM.",
         "No.",
         "yes but make it ten",
@@ -40,6 +54,12 @@ class TestIsAffirmation:
         "I want to book another",
         "Dentist",
         "Korki.",
+        "no yes",
+        "yes tomorrow",
+        "yes and also book another",
+        "can you confirm the time?",
+        "what time is it",
+        "sure, but change the doctor",
     ])
     def test_affirmation_false(self, text):
         assert is_affirmation(text) is False, f"Expected False for: {text}"
@@ -107,8 +127,7 @@ class TestConfirmBookingGuard:
         assert isinstance(messages[0], ToolMessage)
         content = messages[0].content
         assert "ERROR: The caller has not clearly said yes" in content
-        assert "Repeat the recap in one sentence" in content
-        assert "Shall I book it?" in content
+        assert "Tell them to reply 'yes' to confirm this booking, or say what they want to change." in content
 
     @pytest.mark.asyncio
     async def test_confirm_booking_with_affirmation(self, mock_state):
@@ -151,6 +170,50 @@ class TestConfirmBookingGuard:
             return
 
         # If it returns a Command (unlikely without mock HTTP), check it's not the error
+        if isinstance(result, Command):
+            messages = result.update.get("messages", [])
+            if messages:
+                content = messages[0].content
+                assert "ERROR: The caller has not clearly said yes" not in content
+
+    @pytest.mark.asyncio
+    async def test_confirm_booking_natural_yes_one_turn_later_succeeds(self, mock_state):
+        """'Yes, please confirm the booking.' one turn later passes the affirmation guard."""
+        from langgraph.types import Command
+
+        mock_state.turn_count = 4
+        mock_state.last_user_message = "Yes, please confirm the booking."
+        mock_state.proposed_at_turn = 3
+
+        tool_call_id = "test_call_2b"
+
+        class MockState:
+            def __init__(self, state):
+                self.user_id = state.user_id
+                self.user_name = state.user_name
+                self.user_phone = state.user_phone
+                self.provider_id = state.provider_id
+                self.service_id = state.service_id
+                self.date = state.date
+                self.selected_slot = state.selected_slot
+                self.proposed_at_turn = state.proposed_at_turn
+                self.turn_count = state.turn_count
+                self.last_user_message = state.last_user_message
+                self.channel = state.channel
+                self.offered_slots = state.offered_slots
+
+        mock_injected_state = MockState(mock_state)
+
+        try:
+            result = await confirm_booking_fn(
+                tool_call_id=tool_call_id,
+                state=mock_injected_state,
+            )
+        except Exception as e:
+            # May fail on HTTP/DB call in unit context, but must NOT fail on affirmation guard.
+            assert "The caller has not clearly said yes" not in str(e)
+            return
+
         if isinstance(result, Command):
             messages = result.update.get("messages", [])
             if messages:

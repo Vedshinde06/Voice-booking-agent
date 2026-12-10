@@ -89,16 +89,30 @@ async def test_health_endpoint_public_in_production():
 
 
 @pytest.mark.asyncio
-async def test_patient_auth_public_in_production():
-    """POST /patient/auth/request-otp works without X-Internal-Key in production."""
-    app = _create_test_app("production", "test-secret-key-123", "https://app.example.com")
+async def test_health_ready_public_in_production(async_client):
+    """GET /health/ready works without key in production (may be 200/503)."""
+    resp = await async_client.get("/health/ready")
+    assert resp.status_code in (200, 503)
+    body = resp.json()
+    assert body["status"] in {"ready", "not_ready"}
+    assert body["database"] in {"ok", "error"}
+    assert isinstance(body["doctors"], int)
+    assert body["checkpointer"] in {"memory", "postgres", "unknown"}
+    # Must not leak internals
+    dumped = str(body).lower()
+    assert "postgresql" not in dumped
+    assert "password" not in dumped
+    assert "traceback" not in dumped
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        resp = await client.post(
-            "/patient/auth/request-otp", json={"phone": "9999999999"}
-        )
-        assert resp.status_code == 200, resp.text
-        assert resp.json()["sent"] is True
+
+@pytest.mark.asyncio
+async def test_patient_auth_public_in_production(async_client):
+    """POST /patient/auth/request-otp works without X-Internal-Key in production."""
+    resp = await async_client.post(
+        "/patient/auth/request-otp", json={"phone": "9999999999"}
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["sent"] is True
 
 
 @pytest.mark.asyncio

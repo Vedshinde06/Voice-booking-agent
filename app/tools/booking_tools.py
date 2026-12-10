@@ -643,7 +643,7 @@ async def confirm_booking(
                     ToolMessage(
                         content=(
                             "ERROR: The caller has not clearly said yes. "
-                            "Repeat the recap in one sentence, ask 'Shall I book it?' and wait for a clear yes."
+                            "Tell them to reply 'yes' to confirm this booking, or say what they want to change."
                         ),
                         tool_call_id=tool_call_id,
                     )

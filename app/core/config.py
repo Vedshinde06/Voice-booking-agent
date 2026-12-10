@@ -50,7 +50,7 @@ class Settings(BaseSettings):
 
     # NVIDIA NIM
     nvidia_api_key: str = ""
-    nvidia_model: str = "nvidia/nemotron-3-ultra-550b-a55b"
+    nvidia_model: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     nvidia_temperature: float = 0.2
     nvidia_max_tokens: int = 400
@@ -79,12 +79,24 @@ class Settings(BaseSettings):
     trust_proxy_headers: bool = False
 
     # Checkpointer
-    # Set to "1" to use in-memory checkpointer (for testing)
-    use_memory_checkpointer: str = "0"
+    # "1"/true = in-memory. "0"/false = Postgres. Unset/empty = in-memory in development, Postgres in production.
+    use_memory_checkpointer: str = ""
+
+    # LLM fallback
+    # "groq" uses GROQ_* when the primary provider fails with 429/5xx/timeout/connection error.
+    # "none" disables fallback. Default is resolved at runtime (groq when GROQ_API_KEY is set).
+    llm_fallback_provider: str = ""
 
     # Patient OTP / session
     otp_mode: str = "demo"  # "demo" | "disabled"
     secret_key: str = ""  # required in production for HMAC of OTP codes
+
+    def resolved_llm_fallback_provider(self) -> str:
+        """Return the effective fallback provider ("groq" or "none")."""
+        value = (self.llm_fallback_provider or "").strip().lower()
+        if value in {"groq", "none"}:
+            return value
+        return "groq" if self.groq_api_key else "none"
 
     def is_production(self) -> bool:
         return self.environment == "production"

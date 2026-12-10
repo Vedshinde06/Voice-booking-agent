@@ -10,58 +10,59 @@ def is_affirmation(text: str) -> bool:
 
     Normalization:
     - Lowercase
-    - Strip all punctuation
+    - Remove apostrophes
+    - Strip all other punctuation
     - Collapse spaces
 
     Returns False if:
     - Text is empty
-    - More than 6 words
+    - More than 8 words
     - Contains any negation/hesitation words
 
-    Returns True only if EVERY remaining word belongs to the affirmative set.
+    Returns True only when an affirmative word/phrase is present and every
+    remaining word is in the affirmative or filler set.
     """
     if not text or not text.strip():
         return False
 
-    # Normalize: lowercase, strip punctuation, collapse spaces
+    # Normalize: lowercase, remove apostrophes, strip punctuation, collapse spaces
     normalized = text.lower()
-    # Remove all punctuation
-    normalized = re.sub(r'[^\w\s]', '', normalized)
-    # Collapse whitespace
-    normalized = re.sub(r'\s+', ' ', normalized).strip()
+    normalized = normalized.replace("'", "")
+    normalized = re.sub(r"[^\w\s]", " ", normalized)
+    normalized = re.sub(r"\s+", " ", normalized).strip()
 
     if not normalized:
         return False
 
     words = normalized.split()
 
-    # More than 6 words -> False
-    if len(words) > 6:
+    # More than 8 words -> False
+    if len(words) > 8:
         return False
 
-    # Negation/hesitation words that make it False
-    negative_words = {
-        'no', 'not', 'dont', 'don', 'wait', 'change', 'different',
-        'actually', 'another', 'but', 'maybe', 'later', 'stop', 'cancel'
+    negate = {
+        "no", "not", "dont", "never", "cant", "wait", "hold", "stop", "cancel",
+        "change", "different", "another", "actually", "but", "maybe", "later",
+        "instead", "also", "however",
+    }
+    if any(word in negate for word in words):
+        return False
+
+    affirm = {
+        "yes", "yeah", "yep", "yup", "sure", "ok", "okay", "confirm", "confirmed",
+        "correct", "absolutely", "definitely", "alright", "proceed", "ahead",
+    }
+    filler = {
+        "please", "thanks", "thank", "you", "the", "booking", "appointment", "it",
+        "that", "this", "thats", "is", "are", "works", "work", "fine", "good",
+        "great", "perfect", "sounds", "right", "go", "and", "book", "my", "me",
+        "for", "to", "i", "would", "like", "want", "lets", "do", "so", "then",
+        "now", "slot", "time", "visit",
     }
 
-    # Check for negative words
-    for word in words:
-        if word in negative_words:
-            return False
+    has_affirm = any(word in affirm for word in words) or "book it" in normalized
+    if not has_affirm:
+        return False
 
-    # Affirmative words - ALL words must be in this set
-    affirmative_words = {
-        'yes', 'yeah', 'yep', 'yup', 'sure', 'correct', 'right',
-        'confirm', 'confirmed', 'ok', 'okay', 'alright', 'perfect',
-        'absolutely', 'definitely', 'please', 'go', 'ahead', 'book',
-        'it', 'that', 'thats', 'is', 'sounds', 'good', 'do', 'thanks',
-        'thank', 'you', 'and'
-    }
-
-    # Every word must be in the affirmative set
-    for word in words:
-        if word not in affirmative_words:
-            return False
-
-    return True
+    allowed = affirm | filler
+    return all(word in allowed for word in words)

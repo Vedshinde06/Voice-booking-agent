@@ -1,0 +1,42 @@
+﻿# VCS
+.git
+.gitignore
+
+# Python / caches
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environments and secrets
+.venv/
+venv/
+env/
+.env
+.env.*
+*.env
+!.env.example
+
+# Project areas not needed in backend image
+frontend/
+voice/
+tests/
+node_modules/
+dist/
+logs/
+
+# Local/dev artifacts
+*.db
+*.sqlite
+*.sqlite3
+*.log
+docker-compose.yml
+booking_agent_graph.*
+opencode.json
+otp.json

@@ -14,10 +14,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from app.agents.checkpointer import init_checkpointer, close_checkpointer
+from sqlalchemy import func, select
+
+from app.agents.checkpointer import close_checkpointer, get_checkpointer_status, init_checkpointer
 from app.agents.graph import create_booking_graph
 from app.core.config import get_settings
-from app.core.database import close_db, init_db
+from app.core.database import async_session_maker, check_database_connection, close_db, init_db
+from app.models.provider import Provider
 from app.observability.logging_config import get_logger
 from app.routers import (
     agent,
@@ -158,6 +161,14 @@ class HealthResponse(BaseModel):
     version: str
 
 
+class ReadinessResponse(BaseModel):
+    """Readiness check response model (no sensitive details)."""
+    status: str
+    database: str
+    doctors: int
+    checkpointer: str
+
+
 class RootResponse(BaseModel):
     """Root endpoint response model."""
     message: str
@@ -182,6 +193,42 @@ async def health_check() -> HealthResponse:
         status="healthy",
         service="appointment-agent",
         version=settings.app_version,
+    )
+
+
+@app.get(
+    "/health/ready",
+    response_model=ReadinessResponse,
+    responses={503: {"model": ReadinessResponse}},
+    tags=["Health"],
+)
+async def readiness_check() -> JSONResponse:
+    """Readiness check: verifies DB connectivity and minimum seeded data.
+
+    Public, no secrets, no internal error text/hostnames.
+    """
+    db_ok = await check_database_connection(timeout_seconds=3.0)
+    doctors_count = 0
+    if db_ok:
+        try:
+            async with async_session_maker() as session:
+                result = await session.execute(select(func.count()).select_from(Provider))
+                doctors_count = int(result.scalar_one() or 0)
+        except Exception as exc:
+            # Do not leak DB error details; report as not ready.
+            logger.warning("Readiness provider count failed: %s", type(exc).__name__)
+            db_ok = False
+            doctors_count = 0
+
+    body = ReadinessResponse(
+        status="ready" if (db_ok and doctors_count >= 1) else "not_ready",
+        database="ok" if db_ok else "error",
+        doctors=doctors_count,
+        checkpointer=get_checkpointer_status(),
+    )
+    return JSONResponse(
+        status_code=status.HTTP_200_OK if body.status == "ready" else status.HTTP_503_SERVICE_UNAVAILABLE,
+        content=body.model_dump(),
     )
 
 
