@@ -16,7 +16,12 @@ from pydantic import BaseModel
 
 from sqlalchemy import func, select
 
-from app.agents.checkpointer import close_checkpointer, get_checkpointer_status, init_checkpointer
+from app.agents.checkpointer import (
+    close_checkpointer,
+    get_checkpointer_status,
+    init_checkpointer,
+    probe_checkpointer,
+)
 from app.agents.graph import create_booking_graph
 from app.core.config import get_settings
 from app.core.database import async_session_maker, check_database_connection, close_db, init_db
@@ -220,11 +225,20 @@ async def readiness_check() -> JSONResponse:
             db_ok = False
             doctors_count = 0
 
+    # Probe the checkpointer with a real read (its own connection pool, separate from
+    # the SQLAlchemy engine). Skipped only when no checkpointer was initialized.
+    checkpointer_status = get_checkpointer_status()
+    checkpointer_ok = True
+    if checkpointer_status in {"memory", "postgres"}:
+        checkpointer_ok = await probe_checkpointer(timeout_seconds=3.0)
+        if not checkpointer_ok:
+            checkpointer_status = "error"
+
     body = ReadinessResponse(
-        status="ready" if (db_ok and doctors_count >= 1) else "not_ready",
+        status="ready" if (db_ok and doctors_count >= 1 and checkpointer_ok) else "not_ready",
         database="ok" if db_ok else "error",
         doctors=doctors_count,
-        checkpointer=get_checkpointer_status(),
+        checkpointer=checkpointer_status,
     )
     return JSONResponse(
         status_code=status.HTTP_200_OK if body.status == "ready" else status.HTTP_503_SERVICE_UNAVAILABLE,

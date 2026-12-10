@@ -3,7 +3,7 @@ Checkpointer for LangGraph conversation persistence.
 
 Provides both PostgreSQL (production) and in-memory (development) options.
 """
-from contextlib import AsyncExitStack
+import asyncio
 from typing import Optional
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -13,9 +13,13 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 # Optional import for PostgreSQL checkpointer
 try:
     from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+    from psycopg.rows import dict_row
+    from psycopg_pool import AsyncConnectionPool
     POSTGRES_AVAILABLE = True
 except ImportError:
     AsyncPostgresSaver = None
+    AsyncConnectionPool = None
+    dict_row = None
     POSTGRES_AVAILABLE = False
 
 from app.core.config import get_settings
@@ -24,10 +28,29 @@ from app.observability.logging_config import get_logger
 
 logger = get_logger(__name__)
 
-# Global checkpointer instance and its context manager
+# Global checkpointer instance and the connection pool behind it
 _checkpointer: Optional[BaseCheckpointSaver] = None
-_checkpointer_cm: Optional[AsyncExitStack] = None
+_checkpointer_pool: Optional["AsyncConnectionPool"] = None
 _checkpointer_type: str = "unknown"  # "memory" | "postgres" | "unknown"
+
+# Pool settings. Neon closes idle connections, so each connection is checked when
+# it is handed out and replaced after a short idle time or lifetime.
+POOL_MIN_SIZE = 1
+POOL_MAX_SIZE = 3
+POOL_OPEN_TIMEOUT_SECONDS = 30.0
+POOL_MAX_IDLE_SECONDS = 120.0
+POOL_MAX_LIFETIME_SECONDS = 600.0
+
+# Thread id read by the readiness probe. Never written to.
+READINESS_PROBE_THREAD_ID = "__readiness_probe__"
+
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "postgres", "db", "database"}
+_KEEPALIVE_PARAMS = (
+    ("keepalives", "1"),
+    ("keepalives_idle", "30"),
+    ("keepalives_interval", "10"),
+    ("keepalives_count", "3"),
+)
 
 
 def _use_memory_checkpointer() -> bool:
@@ -53,6 +76,7 @@ def get_checkpointer_database_url(database_url: str) -> str:
     - Converts postgresql+asyncpg:// (or postgres://) to postgresql://.
     - Removes channel_binding (not used by psycopg here).
     - Ensures sslmode=require for non-local hosts so hosted Postgres (Neon) works.
+    - Adds TCP keepalives for non-local hosts (unless already set).
     """
     raw = (database_url or "").strip()
     if raw.startswith("postgres://"):
@@ -63,12 +87,30 @@ def get_checkpointer_database_url(database_url: str) -> str:
     parts = urlsplit(raw)
     query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k.lower() != "channel_binding"]
     host = (parts.hostname or "").lower()
-    local_hosts = {"localhost", "127.0.0.1", "::1", "postgres", "db", "database"}
-    has_sslmode = any(k.lower() == "sslmode" for k, _ in query)
-    if host not in local_hosts and not has_sslmode:
-        query.append(("sslmode", "require"))
+    if host not in _LOCAL_HOSTS:
+        present = {k.lower() for k, _ in query}
+        if "sslmode" not in present:
+            query.append(("sslmode", "require"))
+        for key, value in _KEEPALIVE_PARAMS:
+            if key not in present:
+                query.append((key, value))
 
     return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query, doseq=True), parts.fragment))
+
+
+def _build_pool(db_uri: str) -> "AsyncConnectionPool":
+    """Create (unopened) connection pool with the settings AsyncPostgresSaver requires."""
+    return AsyncConnectionPool(
+        conninfo=db_uri,
+        min_size=POOL_MIN_SIZE,
+        max_size=POOL_MAX_SIZE,
+        open=False,
+        kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+        check=AsyncConnectionPool.check_connection,
+        max_idle=POOL_MAX_IDLE_SECONDS,
+        max_lifetime=POOL_MAX_LIFETIME_SECONDS,
+        name="checkpointer",
+    )
 
 
 async def init_checkpointer() -> BaseCheckpointSaver:
@@ -79,7 +121,7 @@ async def init_checkpointer() -> BaseCheckpointSaver:
     Development: uses in-memory when configured; if Postgres is configured but fails,
     logs an error and falls back to in-memory.
     """
-    global _checkpointer, _checkpointer_cm, _checkpointer_type
+    global _checkpointer, _checkpointer_pool, _checkpointer_type
     settings = get_settings()
     use_memory = _use_memory_checkpointer()
 
@@ -107,16 +149,23 @@ async def init_checkpointer() -> BaseCheckpointSaver:
     redacted = redact_database_url(db_uri)
     logger.info("Using PostgreSQL checkpointer (db=%s)", redacted)
 
+    pool = None
     try:
-        cm = AsyncExitStack()
-        checkpointer = await cm.enter_async_context(AsyncPostgresSaver.from_conn_string(db_uri))
+        pool = _build_pool(db_uri)
+        await pool.open(wait=True, timeout=POOL_OPEN_TIMEOUT_SECONDS)
+        checkpointer = AsyncPostgresSaver(pool)
         await checkpointer.setup()
-        _checkpointer_cm = cm
+        _checkpointer_pool = pool
         _checkpointer = checkpointer
         _checkpointer_type = "postgres"
         logger.info("PostgreSQL checkpointer initialized")
         return _checkpointer
     except Exception as exc:
+        if pool is not None:
+            try:
+                await pool.close()
+            except Exception:
+                pass
         # Never leak credentials; log type + redacted URL only.
         message = (
             f"Failed to initialize PostgreSQL checkpointer ({type(exc).__name__}) for {redacted}. "
@@ -126,17 +175,17 @@ async def init_checkpointer() -> BaseCheckpointSaver:
             raise RuntimeError(message) from exc
         logger.error("%s Falling back to in-memory checkpointer (development only).", message)
         _checkpointer = MemorySaver()
-        _checkpointer_cm = None
+        _checkpointer_pool = None
         _checkpointer_type = "memory"
         return _checkpointer
 
 
 async def close_checkpointer() -> None:
     """Close the global checkpointer connection pool."""
-    global _checkpointer, _checkpointer_cm, _checkpointer_type
-    if _checkpointer_cm is not None:
-        await _checkpointer_cm.aclose()
-        _checkpointer_cm = None
+    global _checkpointer, _checkpointer_pool, _checkpointer_type
+    if _checkpointer_pool is not None:
+        await _checkpointer_pool.close()
+        _checkpointer_pool = None
         _checkpointer = None
         _checkpointer_type = "unknown"
         logger.info("PostgreSQL checkpointer closed")
@@ -150,6 +199,22 @@ async def close_checkpointer() -> None:
 def get_checkpointer_status() -> str:
     """Return the active checkpointer type: memory|postgres|unknown."""
     return _checkpointer_type
+
+
+async def probe_checkpointer(timeout_seconds: float = 3.0) -> bool:
+    """Read a fixed dummy thread from the checkpointer. True if the read succeeds.
+
+    Never raises; errors are logged by type only (no hostnames, URLs or messages).
+    """
+    if _checkpointer is None:
+        return False
+    config = {"configurable": {"thread_id": READINESS_PROBE_THREAD_ID, "checkpoint_ns": ""}}
+    try:
+        await asyncio.wait_for(_checkpointer.aget_tuple(config), timeout=timeout_seconds)
+        return True
+    except Exception as exc:
+        logger.warning("Readiness checkpointer probe failed: %s", type(exc).__name__)
+        return False
 
 
 def get_checkpointer() -> BaseCheckpointSaver:
