@@ -200,6 +200,7 @@ async def entrypoint(ctx: agents.JobContext):
 
     try:
         await session.start(agent=agent, room=ctx.room)
+        asyncio.create_task(backend_client.wake())
         logger.info("voice session started room=%s", ctx.room.name)
     except BaseException as exc:
         logger.exception("Session start failed")

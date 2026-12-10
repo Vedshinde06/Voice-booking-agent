@@ -1,5 +1,12 @@
 # Voice Worker & Web Client
 
+## Install (dev venv, PowerShell from repo root)
+
+```powershell
+python -m venv voice\.venv
+voice\.venv\Scripts\pip install -r voice/requirements-dev.txt
+```
+
 ## Run the three processes (PowerShell from repo root)
 
 **1. Backend** (terminal 1)

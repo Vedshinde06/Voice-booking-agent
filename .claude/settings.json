@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(voice/.env)",
+      "Read(.env.prod.local)",
+      "Read(*.local)"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Get-ChildItem F:\\\\Projects\\\\Booking_agent\\\\voice\\\\ | Where-Object { $_.Name -notin @\\('.venv', 'web', '__pycache__'\\) } | Format-Table Name, LastWriteTime, Length -AutoSize)",
+      "WebFetch(domain:docs.livekit.io)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)"
+    ]
+  }
+}

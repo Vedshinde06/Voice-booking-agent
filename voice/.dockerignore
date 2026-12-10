@@ -1,0 +1,14 @@
+.venv
+web
+tests
+v1_reference
+__pycache__
+logs
+.env*
+*.local
+Dockerfile
+.dockerignore
+requirements-dev.txt
+cloud-secrets.env.template
+README.md
+.pytest_cache

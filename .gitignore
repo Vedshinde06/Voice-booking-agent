@@ -79,5 +79,5 @@ dmypy.json
 .env.*
 !.env.example
 
-.env.*
-!.env.example
+voice/*.local
+voice/cloud-secrets*.local

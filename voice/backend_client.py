@@ -36,6 +36,17 @@ class BackendClient:
             client.headers["X-Internal-Key"] = internal_api_key
         return obj
 
+    async def wake(self) -> None:
+        """GET /health with a 90 s timeout to wake a sleeping host. Never raises."""
+        url = f"{self.base_url.rstrip('/')}/health"
+        start = time.monotonic()
+        try:
+            resp = await self._client.get(url, timeout=90.0)
+            latency_ms = (time.monotonic() - start) * 1000
+            logger.info("wake: status=%d latency_ms=%.0f", resp.status_code, latency_ms)
+        except Exception:
+            pass
+
     async def chat(self, message: str, session_id: str) -> str:
         """
         POST to {base_url}/agent/chat with JSON {"message": message, "session_id": session_id, "channel": "voice"}.

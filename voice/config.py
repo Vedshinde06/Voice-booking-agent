@@ -33,7 +33,7 @@ def load_config() -> Config:
         livekit_api_key=os.getenv("LIVEKIT_API_KEY", ""),
         livekit_api_secret=os.getenv("LIVEKIT_API_SECRET", ""),
         backend_base_url=os.getenv("BACKEND_BASE_URL", "http://localhost:8000"),
-        backend_timeout_seconds=float(os.getenv("BACKEND_TIMEOUT_SECONDS", "30")),
+        backend_timeout_seconds=float(os.getenv("BACKEND_TIMEOUT_SECONDS", "45")),
         internal_api_key=os.getenv("INTERNAL_API_KEY", ""),
         stt_model=os.getenv("STT_MODEL", "deepgram/nova-3"),
         stt_language=os.getenv("STT_LANGUAGE", "en-IN"),
