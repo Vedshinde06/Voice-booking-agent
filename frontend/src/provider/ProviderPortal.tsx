@@ -1,20 +1,66 @@
 /**
- * Provider portal shell: header, stats rail, booking queue and detail drawer.
+ * Provider portal shell: passcode gate (production only), then header, stats
+ * rail, booking queue and detail drawer.
  */
 import { useCallback, useEffect, useState } from "react";
+
+import {
+  PASSCODE_REQUIRED,
+  clearPasscode,
+  getPasscode,
+  onUnauthorized,
+  setPasscode,
+} from "./api";
 
 import { AppointmentDetailDrawer } from "./components/AppointmentDetailDrawer";
 import { AppointmentQueue } from "./components/AppointmentQueue";
 import { AppointmentToolbar } from "./components/AppointmentToolbar";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { NoticeToast } from "./components/NoticeToast";
+import { PasscodeScreen } from "./components/PasscodeScreen";
 import { ProviderHeader } from "./components/ProviderHeader";
 import { StatsPanel } from "./components/StatsPanel";
 import { useProviderPortal } from "./hooks/useProviderPortal";
 import { formatDateLong, formatTimeRange } from "./utils/format";
 import type { AppointmentView } from "./types";
 
+const WRONG_PASSCODE_MESSAGE = "That passcode isn't right.";
+
 export function ProviderPortal() {
+  const [unlocked, setUnlocked] = useState(
+    () => !PASSCODE_REQUIRED || getPasscode() !== null
+  );
+  const [passcodeError, setPasscodeError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!PASSCODE_REQUIRED) return;
+    return onUnauthorized(() => {
+      setPasscodeError(WRONG_PASSCODE_MESSAGE);
+      setUnlocked(false);
+    });
+  }, []);
+
+  const unlock = useCallback((passcode: string) => {
+    setPasscode(passcode);
+    setPasscodeError(null);
+    setUnlocked(true);
+  }, []);
+
+  const lock = useCallback(() => {
+    clearPasscode();
+    setPasscodeError(null);
+    setUnlocked(false);
+  }, []);
+
+  if (!unlocked) {
+    return <PasscodeScreen error={passcodeError} onUnlock={unlock} />;
+  }
+
+  return <PortalContent onLock={PASSCODE_REQUIRED ? lock : undefined} />;
+}
+
+/** Mounted only once unlocked, so no data loads before the passcode is set. */
+function PortalContent({ onLock }: { onLock?: () => void }) {
   const portal = useProviderPortal();
   const { approve, decline, complete, clearNotice } = portal;
   const [detailId, setDetailId] = useState<number | null>(null);
@@ -88,6 +134,7 @@ export function ProviderPortal() {
         providers={portal.providers}
         selectedProviderId={portal.selectedProviderId}
         onSelectProvider={portal.selectProvider}
+        onLock={onLock}
       />
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 lg:py-8">

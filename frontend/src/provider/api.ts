@@ -1,13 +1,58 @@
 /**
  * Typed client for the provider portal APIs.
  *
- * All requests go through the Vite proxy (`/provider-api`) so the browser never
- * issues a cross-origin PATCH, which the backend CORS policy does not allow.
+ * All requests are same-origin so the browser never issues a cross-origin PATCH,
+ * which the backend CORS policy does not allow. In development they go through
+ * the Vite proxy (`/provider-api`); in production through the passcode-gated
+ * Vercel function (`/api/provider`), which adds the backend key server-side.
  */
 import type { Appointment, AppointmentStatus, Patient, Provider, Service } from "./types";
 
-const API_BASE = (import.meta.env.VITE_PROVIDER_API_BASE ?? "/provider-api").replace(/\/$/, "");
-const REQUEST_TIMEOUT_MS = 10_000;
+const API_BASE = import.meta.env.PROD ? "/api/provider" : "/provider-api";
+
+/** Only production needs a passcode; the dev proxy is local. */
+export const PASSCODE_REQUIRED = import.meta.env.PROD;
+
+// The production backend may need up to a minute to wake up.
+const REQUEST_TIMEOUT_MS = import.meta.env.PROD ? 65_000 : 10_000;
+
+const PASSCODE_STORAGE_KEY = "provider_portal_passcode";
+const WAKING_UP_MESSAGE = "The server is waking up. Try again in a minute.";
+
+export function getPasscode(): string | null {
+  try {
+    return window.sessionStorage.getItem(PASSCODE_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setPasscode(passcode: string): void {
+  try {
+    window.sessionStorage.setItem(PASSCODE_STORAGE_KEY, passcode);
+  } catch {
+    // Storage unavailable: the portal stays locked.
+  }
+}
+
+export function clearPasscode(): void {
+  try {
+    window.sessionStorage.removeItem(PASSCODE_STORAGE_KEY);
+  } catch {
+    // Nothing stored.
+  }
+}
+
+type UnauthorizedListener = () => void;
+const unauthorizedListeners = new Set<UnauthorizedListener>();
+
+/** Called when the proxy rejects the passcode; returns an unsubscribe. */
+export function onUnauthorized(listener: UnauthorizedListener): () => void {
+  unauthorizedListeners.add(listener);
+  return () => {
+    unauthorizedListeners.delete(listener);
+  };
+}
 
 export class ProviderApiError extends Error {
   readonly status: number;
@@ -22,6 +67,10 @@ export class ProviderApiError extends Error {
 }
 
 function extractError(status: number, body: unknown): ProviderApiError {
+  if (status === 502 || status === 504) {
+    return new ProviderApiError(WAKING_UP_MESSAGE, status);
+  }
+
   if (body && typeof body === "object" && "detail" in body) {
     const detail = (body as { detail: unknown }).detail;
 
@@ -61,15 +110,27 @@ async function request<T>(
 
   const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
+  const passcodeHeader: Record<string, string> = {};
+  if (PASSCODE_REQUIRED) {
+    const passcode = getPasscode();
+    if (passcode) passcodeHeader["x-provider-pin"] = passcode;
+  }
+
   try {
     const response = await fetch(`${API_BASE}${path}`, {
       ...options,
       signal: controller.signal,
       headers: {
         "Content-Type": "application/json",
+        ...passcodeHeader,
         ...(options.headers ?? {}),
       },
     });
+
+    if (PASSCODE_REQUIRED && response.status === 401) {
+      clearPasscode();
+      unauthorizedListeners.forEach((listener) => listener());
+    }
 
     if (!response.ok) {
       const body = await response.json().catch(() => null);

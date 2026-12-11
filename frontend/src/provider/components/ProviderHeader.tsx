@@ -7,12 +7,15 @@ interface ProviderHeaderProps {
   providers: Provider[];
   selectedProviderId: ProviderSelection;
   onSelectProvider: (selection: ProviderSelection) => void;
+  /** Present only when the portal is passcode-protected. */
+  onLock?: () => void;
 }
 
 export function ProviderHeader({
   providers,
   selectedProviderId,
   onSelectProvider,
+  onLock,
 }: ProviderHeaderProps) {
   return (
     <header className="border-b border-line bg-surface">
@@ -65,6 +68,16 @@ export function ProviderHeader({
           >
             Back to booking
           </a>
+
+          {onLock && (
+            <button
+              type="button"
+              onClick={onLock}
+              className="whitespace-nowrap text-sm font-medium text-ink-soft transition-colors hover:text-ink"
+            >
+              Lock
+            </button>
+          )}
         </div>
       </div>
     </header>
