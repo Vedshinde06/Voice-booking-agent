@@ -1,14 +1,18 @@
 /**
  * Provider portal proxy: validation and forwarding logic.
  *
- * Kept free of platform specifics so it can be unit tested. The Vercel route in
- * api/provider/[...path].ts only wires a Web Request into handleProviderProxy.
+ * Kept free of platform specifics so it can be unit tested. The Vercel function
+ * in api/provider.ts only wires a Web Request into handleProviderProxy.
+ *
+ * The function has one fixed URL (/api/provider). The backend path travels in
+ * the `__path` query parameter, e.g. /api/provider?__path=appointments/3, so no
+ * dynamic routing is involved. `__path` itself is never forwarded upstream.
  *
  * Never log the passcode, the internal key or request bodies from this module.
  */
 import crypto from "node:crypto";
 
-export const ROUTE_PREFIX = "/api/provider";
+export const PATH_PARAM = "__path";
 export const MAX_BODY_BYTES = 10 * 1024;
 export const UPSTREAM_TIMEOUT_MS = 60_000;
 export const WRONG_PIN_DELAY_MS = 400;
@@ -38,28 +42,36 @@ export type RouteCheck =
   | { ok: true; upstreamPath: string }
   | { ok: false; status: number; detail: string };
 
+/** Only plain path characters; anything else is refused before normalising. */
+const SAFE_PATH = /^[A-Za-z0-9_\-/]*$/;
+
 /**
- * Normalises the path after the route prefix and checks it against the
- * allowlist for the method. Anything encoded, any dot segment and any
- * backslash is refused outright: no allowed path needs them.
+ * Checks the `__path` value against the allowlist for the method.
+ *
+ * A missing value is a 400. One leading "/" is stripped, then any value with
+ * "..", "%", "\\", "//" or a character outside [A-Za-z0-9_-/] is refused with
+ * 403: no allowed path needs them. Collection routes get the trailing slash
+ * the backend expects.
  */
-export function checkRoute(method: string, pathname: string): RouteCheck {
+export function checkRoute(method: string, rawPath: string | null): RouteCheck {
   const forbidden: RouteCheck = { ok: false, status: 403, detail: "Not allowed" };
 
-  if (pathname !== ROUTE_PREFIX && !pathname.startsWith(`${ROUTE_PREFIX}/`)) {
+  if (rawPath === null || rawPath.length === 0) {
+    return { ok: false, status: 400, detail: "Missing __path" };
+  }
+
+  const path = rawPath.startsWith("/") ? rawPath.slice(1) : rawPath;
+  if (
+    path.includes("..") ||
+    path.includes("%") ||
+    path.includes("\\") ||
+    path.includes("//") ||
+    !SAFE_PATH.test(path)
+  ) {
     return forbidden;
   }
 
-  const rest = pathname.slice(ROUTE_PREFIX.length);
-  if (rest.includes("%") || rest.includes("\\")) {
-    return forbidden;
-  }
-
-  const segments = rest.split("/").filter((segment) => segment.length > 0);
-  if (segments.some((segment) => segment === "." || segment === "..")) {
-    return forbidden;
-  }
-
+  const segments = path.split("/").filter((segment) => segment.length > 0);
   const normalised = `/${segments.join("/")}`;
 
   if (method === "GET" && COLLECTION_PATH.test(normalised)) {
@@ -69,6 +81,14 @@ export function checkRoute(method: string, pathname: string): RouteCheck {
     return { ok: true, upstreamPath: normalised };
   }
   return forbidden;
+}
+
+/** The request's query string without `__path`, with a leading "?" if non-empty. */
+export function forwardedQuery(url: URL): string {
+  const params = new URLSearchParams(url.searchParams);
+  params.delete(PATH_PARAM);
+  const query = params.toString();
+  return query ? `?${query}` : "";
 }
 
 function sha256(value: string): Buffer {
@@ -134,7 +154,7 @@ export async function handleProviderProxy(
   }
 
   const url = new URL(request.url);
-  const route = checkRoute(method, url.pathname);
+  const route = checkRoute(method, url.searchParams.get(PATH_PARAM));
   if (!route.ok) {
     return detail(route.status, route.detail);
   }
@@ -152,7 +172,7 @@ export async function handleProviderProxy(
     }
   }
 
-  const target = `${BACKEND_URL.replace(/\/+$/, "")}${route.upstreamPath}${url.search}`;
+  const target = `${BACKEND_URL.replace(/\/+$/, "")}${route.upstreamPath}${forwardedQuery(url)}`;
 
   let upstream: Response;
   try {

@@ -4,11 +4,11 @@
  * All requests are same-origin so the browser never issues a cross-origin PATCH,
  * which the backend CORS policy does not allow. In development they go through
  * the Vite proxy (`/provider-api`); in production through the passcode-gated
- * Vercel function (`/api/provider`), which adds the backend key server-side.
+ * Vercel function (`/api/provider?__path=...`), which adds the backend key
+ * server-side. See ./url.ts for the URL shapes.
  */
 import type { Appointment, AppointmentStatus, Patient, Provider, Service } from "./types";
-
-const API_BASE = import.meta.env.PROD ? "/api/provider" : "/provider-api";
+import { buildProviderUrl } from "./url";
 
 /** Only production needs a passcode; the dev proxy is local. */
 export const PASSCODE_REQUIRED = import.meta.env.PROD;
@@ -117,7 +117,7 @@ async function request<T>(
   }
 
   try {
-    const response = await fetch(`${API_BASE}${path}`, {
+    const response = await fetch(buildProviderUrl(path, import.meta.env.PROD), {
       ...options,
       signal: controller.signal,
       headers: {

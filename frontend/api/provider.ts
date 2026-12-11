@@ -1,8 +1,9 @@
 /**
  * Vercel Node function: passcode-gated proxy from the provider portal to the
- * backend CRUD API. All logic lives in ../_lib/proxy.ts.
+ * backend CRUD API, served at the fixed URL /api/provider. The backend path is
+ * the `__path` query parameter. All logic lives in ./_lib/proxy.ts.
  */
-import { handleProviderProxy } from "../_lib/proxy.js";
+import { handleProviderProxy } from "./_lib/proxy.js";
 
 function handle(request: Request): Promise<Response> {
   return handleProviderProxy(
@@ -19,7 +20,8 @@ function handle(request: Request): Promise<Response> {
   );
 }
 
-// Every method goes through the handler so unsupported ones get our 405.
+// GET and PATCH are proxied. Every other method also goes through the handler,
+// which answers 405 with an Allow header before touching anything else.
 export const GET = handle;
 export const PATCH = handle;
 export const POST = handle;

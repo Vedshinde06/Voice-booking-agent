@@ -18,7 +18,7 @@ const ENV: ProxyEnv = {
   INTERNAL_API_KEY: "test-internal-key-9f3c",
 };
 
-const BASE = "https://portal.test/api/provider";
+const ENDPOINT = "https://portal.test/api/provider";
 
 type FetchArgs = [string, RequestInit];
 
@@ -44,11 +44,25 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
+/**
+ * Builds a request to the fixed function. `path` is the backend path with an
+ * optional query, e.g. "/services?limit=5"; it becomes `__path` plus the query.
+ */
 function req(path: string, init: RequestInit & { pin?: string | null } = {}): Request {
+  const [pathPart, query] = path.split("?", 2);
+  const search = new URLSearchParams(query ?? "");
+  const url = new URL(ENDPOINT);
+  url.searchParams.set("__path", pathPart);
+  for (const [key, value] of search) url.searchParams.append(key, value);
+  return rawReq(url.toString(), init);
+}
+
+/** A request to an exact URL, for cases `req` cannot express. */
+function rawReq(url: string, init: RequestInit & { pin?: string | null } = {}): Request {
   const { pin = ENV.PROVIDER_PIN, headers, ...rest } = init;
   const all = new Headers(headers);
   if (pin !== null) all.set("x-provider-pin", pin as string);
-  return new Request(`${BASE}${path}`, { ...rest, headers: all });
+  return new Request(url, { ...rest, headers: all });
 }
 
 async function bodyOf(response: Response): Promise<unknown> {
@@ -108,21 +122,31 @@ describe("method and path checks", () => {
   });
 
   it.each([
-    "/api/provider/appointments/../x",
-    "/api/provider/appointments/%2e%2e/x",
-    "/api/provider/appointments%2F1",
-    "/api/provider/appointments/1%2fcancel",
-    "/api/provider/openapi.json",
-    "/api/provider/agent/chat",
-    "/api/provider/../openapi.json",
-    "/api/provider/appointments/1/cancel",
-    "/api/provider/appointments/abc",
-  ])("checkRoute refuses %s", (path) => {
+    "appointments/../x",
+    "appointments/../users",
+    "../openapi.json",
+    "appointments/%2e%2e/x",
+    "appointments%2F1",
+    "appointments\\1",
+    "appointments//1",
+    "appointments/1?x=1",
+    "appointments/1 ",
+    "openapi.json",
+    "agent/chat",
+    "appointments/1/cancel",
+    "appointments/abc",
+    "https://evil.test/appointments",
+    "/",
+  ])("checkRoute refuses %s with 403", (path) => {
     expect(checkRoute("GET", path)).toMatchObject({ ok: false, status: 403 });
   });
 
-  it.each(["/appointments/../x", "/appointments%2F1", "/openapi.json", "/agent/chat"])(
-    "returns 403 through the handler for %s",
+  it.each([null, ""])("checkRoute returns 400 for a missing __path (%s)", (path) => {
+    expect(checkRoute("GET", path)).toMatchObject({ ok: false, status: 400 });
+  });
+
+  it.each(["appointments/../x", "appointments/../users", "appointments%2F1", "openapi.json", "agent/chat"])(
+    "returns 403 through the handler for __path=%s",
     async (path) => {
       const { deps, calls } = makeDeps();
       const res = await handleProviderProxy(req(path), ENV, deps);
@@ -131,20 +155,31 @@ describe("method and path checks", () => {
     }
   );
 
+  it("returns 400 when __path is missing", async () => {
+    const { deps, calls } = makeDeps();
+    const res = await handleProviderProxy(rawReq(`${ENDPOINT}?limit=1000`), ENV, deps);
+    expect(res.status).toBe(400);
+    expect(calls).toHaveLength(0);
+  });
+
   it("refuses PATCH on a collection", () => {
-    expect(checkRoute("PATCH", "/api/provider/appointments")).toMatchObject({ ok: false });
+    expect(checkRoute("PATCH", "appointments")).toMatchObject({ ok: false, status: 403 });
   });
 
   it("normalises allowed paths", () => {
-    expect(checkRoute("GET", "/api/provider//appointments/")).toEqual({
+    expect(checkRoute("GET", "appointments")).toEqual({
       ok: true,
       upstreamPath: "/appointments/",
     });
-    expect(checkRoute("GET", "/api/provider/appointments/42")).toEqual({
+    expect(checkRoute("GET", "/appointments/")).toEqual({
+      ok: true,
+      upstreamPath: "/appointments/",
+    });
+    expect(checkRoute("GET", "appointments/42")).toEqual({
       ok: true,
       upstreamPath: "/appointments/42",
     });
-    expect(checkRoute("PATCH", "/api/provider/appointments/42")).toEqual({
+    expect(checkRoute("PATCH", "/appointments/42")).toEqual({
       ok: true,
       upstreamPath: "/appointments/42",
     });
@@ -182,6 +217,44 @@ describe("forwarding", () => {
     expect(names).toEqual(["accept", "content-type", "x-internal-key"]);
     expect(headers.get("x-internal-key")).toBe(ENV.INTERNAL_API_KEY);
     expect(JSON.stringify([...headers.entries()])).not.toContain(ENV.PROVIDER_PIN);
+  });
+
+  it("forwards PATCH __path=appointments/3 with method, JSON body and X-Internal-Key", async () => {
+    const { deps, calls } = makeDeps(() => jsonResponse(200, { id: 3, status: "cancelled" }));
+    const res = await handleProviderProxy(
+      rawReq(`${ENDPOINT}?__path=appointments/3`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "cancelled" }),
+      }),
+      ENV,
+      deps
+    );
+    expect(res.status).toBe(200);
+    const [url, init] = calls[0];
+    expect(url).toBe("https://backend.test/appointments/3");
+    expect(init.method).toBe("PATCH");
+    expect(JSON.parse(init.body as string)).toEqual({ status: "cancelled" });
+    expect(new Headers(init.headers).get("x-internal-key")).toBe(ENV.INTERNAL_API_KEY);
+  });
+
+  it("forwards GET __path=appointments&limit=1000 without __path", async () => {
+    const { deps, calls } = makeDeps();
+    const res = await handleProviderProxy(
+      rawReq(`${ENDPOINT}?__path=appointments&limit=1000`),
+      ENV,
+      deps
+    );
+    expect(res.status).toBe(200);
+    const [url, init] = calls[0];
+    expect(url).toBe("https://backend.test/appointments/?limit=1000");
+    expect(url).not.toContain("__path");
+    expect(init.method).toBe("GET");
+  });
+
+  it("forwards no query string when __path is the only parameter", async () => {
+    const { deps, calls } = makeDeps();
+    await handleProviderProxy(rawReq(`${ENDPOINT}?__path=providers`), ENV, deps);
+    expect(calls[0][0]).toBe("https://backend.test/providers/");
   });
 
   it("forwards a PATCH body", async () => {
