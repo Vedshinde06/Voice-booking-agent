@@ -66,4 +66,6 @@ export interface Message {
 export interface ChatError {
   message: string;
   originalMessage: string;  // The user message that failed, for retry
+  limitReached?: boolean;   // Demo allowance used up: show the limit card, not an error
+  notice?: boolean;         // Soft refusal (throttle, length cap): neutral styling, not red
 }

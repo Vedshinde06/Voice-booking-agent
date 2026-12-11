@@ -3,6 +3,7 @@
  */
 import { useState, useCallback, useRef, useEffect } from "react";
 import { sendMessage } from "../api/chat";
+import { describeFailure } from "../lib/apiErrors";
 import type { Message, ChatError, ChatStep } from "../types";
 
 function getInitialSessionId(): string {
@@ -73,10 +74,12 @@ export function useChat() {
 
         setMessages((prev) => [...prev, agentMessage]);
       } catch (err) {
-        const errorMessage = err instanceof Error ? err.message : "Unknown error";
+        const view = describeFailure(err);
         setError({
-          message: errorMessage,
+          message: view.kind === "limit" ? "" : view.message,
           originalMessage: message.trim(),
+          limitReached: view.kind === "limit",
+          notice: view.kind === "notice",
         });
       } finally {
         setLoading(false);

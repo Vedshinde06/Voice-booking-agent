@@ -3,12 +3,14 @@
  */
 import { useRef, useCallback, type KeyboardEvent, type FormEvent, type ChangeEvent } from "react";
 import { cn } from "@/lib/utils";
+import { LimitReachedCard } from "./LimitReachedCard";
+import type { ChatError } from "../types";
 
 interface ChatInputProps {
   onSend: (message: string) => void;
   disabled: boolean;
   onRetry?: () => void;
-  error?: { message: string; originalMessage: string } | null;
+  error?: ChatError | null;
 }
 
 export function ChatInput({ onSend, disabled, onRetry, error }: ChatInputProps) {
@@ -53,10 +55,17 @@ export function ChatInput({ onSend, disabled, onRetry, error }: ChatInputProps) 
   return (
     <div className="border-t border-line px-6 py-4">
       <div className="max-w-[640px] mx-auto">
-        {error && onRetry && (
+        {error?.limitReached && <LimitReachedCard className="mb-3" />}
+
+        {error && !error.limitReached && onRetry && (
           <div
-            className="mb-3 flex items-center justify-between rounded-lg bg-danger-soft text-danger text-sm px-3 py-2"
-            role="alert"
+            className={cn(
+              "mb-3 flex items-center justify-between gap-3 rounded-lg text-sm px-3 py-2",
+              error.notice
+                ? "border border-line bg-muted text-ink"
+                : "bg-danger-soft text-danger"
+            )}
+            role={error.notice ? "status" : "alert"}
           >
             <span>{error.message}</span>
             <button

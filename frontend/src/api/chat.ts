@@ -3,6 +3,7 @@
  */
 import type { ChatRequest, ChatResponse } from "../types";
 import { API_BASE } from "../config";
+import { apiErrorFromResponse } from "../lib/apiErrors";
 
 export async function sendMessage(
   message: string,
@@ -23,12 +24,7 @@ export async function sendMessage(
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    // FastAPI HTTPException returns detail as string; validation errors return array of {msg}
-    const detail = typeof errorData.detail === "string"
-      ? errorData.detail
-      : errorData.detail?.[0]?.msg || response.statusText;
-    throw new Error(`Request failed (${response.status}): ${detail}`);
+    throw await apiErrorFromResponse(response);
   }
 
   return response.json();

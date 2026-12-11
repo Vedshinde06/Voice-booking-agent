@@ -4,12 +4,12 @@
 import React from "react";
 import { MessageBubble } from "./MessageBubble";
 import { ChatInput } from "./ChatInput";
-import type { Message } from "../types";
+import type { ChatError, Message } from "../types";
 
 interface ChatWindowProps {
   messages: Message[];
   loading: boolean;
-  error: { message: string; originalMessage: string } | null;
+  error: ChatError | null;
   onSend: (message: string) => void;
   onRetry: () => void;
   onNewChat: () => void;

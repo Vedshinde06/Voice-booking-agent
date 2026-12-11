@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import type { Room as LiveKitRoom } from 'livekit-client'
 import { API_BASE } from '../config'
 import { Phone, Loader2, X, RotateCcw } from 'lucide-react'
+import { apiErrorFromResponse, describeFailure } from '../lib/apiErrors'
+import { LimitReachedCard } from './LimitReachedCard'
 
 type ConnectionState =
   | 'idle'
@@ -25,6 +27,8 @@ export function VoiceCall() {
   const [agentPresent, setAgentPresent] = useState(false)
   const [speaking, setSpeaking] = useState(false)
   const [error, setError] = useState('')
+  const [limitReached, setLimitReached] = useState(false)
+  const [notice, setNotice] = useState(false)
   const [muted, setMuted] = useState(false)
   const [callStartTime, setCallStartTime] = useState<number | null>(null)
   const [callDuration, setCallDuration] = useState(0)
@@ -162,17 +166,16 @@ export function VoiceCall() {
     if (mediaError) {
       return 'Microphone access is blocked. Allow it in your browser\'s site settings, then try again.'
     }
-    // Token request error - the error message already contains server's detail
-    if (caught instanceof Error) {
-      return caught.message
-    }
-    return 'Something went wrong. Please try again.'
+    const view = describeFailure(caught)
+    return view.kind === 'limit' ? '' : view.message
   }
 
   async function startSession() {
     if (startingRef.current || roomRef.current) return
     startingRef.current = true
     setError('')
+    setLimitReached(false)
+    setNotice(false)
     setAgentPresent(false)
     setSpeaking(false)
     setConnection('permission')
@@ -189,8 +192,7 @@ export function VoiceCall() {
         body: '{}',
       })
       if (!tokenResponse.ok) {
-        const body = await tokenResponse.json().catch(() => null) as { detail?: string } | null
-        throw new Error(body?.detail ?? `Session token request failed (${tokenResponse.status}).`)
+        throw await apiErrorFromResponse(tokenResponse)
       }
       const credentials = await tokenResponse.json() as SessionTokenResponse
 
@@ -243,6 +245,9 @@ export function VoiceCall() {
       roomRef.current = null
       wasLiveRef.current = false
       setConnection('error')
+      const failureKind = describeFailure(caught).kind
+      setLimitReached(failureKind === 'limit')
+      setNotice(failureKind === 'notice')
       setError(getErrorMessage(caught))
     } finally {
       startingRef.current = false
@@ -294,6 +299,7 @@ export function VoiceCall() {
   const isIdleOrEnded = connection === 'idle' || showEnded
   const isConnecting = ['permission', 'token', 'connecting'].includes(connection)
   const isError = connection === 'error'
+  const isLimited = isError && limitReached
 
   return (
     <div className="flex flex-col h-full w-full bg-surface">
@@ -383,17 +389,26 @@ export function VoiceCall() {
           </div>
         </div>
 
-        {/* Title & Sub */}
-        <div className="max-w-[36ch]" aria-live="polite" aria-atomic="true">
-          <h2 className="font-serif text-2xl font-semibold text-ink">{title}</h2>
-          <p className="text-sm text-ink-soft mt-1">{sub}</p>
-        </div>
+        {/* Title & Sub (the limit card carries its own heading) */}
+        {!isLimited && (
+          <div className="max-w-[36ch]" aria-live="polite" aria-atomic="true">
+            <h2 className="font-serif text-2xl font-semibold text-ink">{title}</h2>
+            <p className="text-sm text-ink-soft mt-1">{sub}</p>
+          </div>
+        )}
+
+        {/* Demo allowance used up: friendly card instead of an error */}
+        {isLimited && <LimitReachedCard className="max-w-[44ch]" />}
 
         {/* Error banner */}
-        {isError && (
+        {isError && !isLimited && (
           <div
-            className="rounded-lg bg-danger-soft text-danger text-sm px-3 py-2 max-w-[44ch]"
-            role="alert"
+            className={
+              notice
+                ? 'rounded-lg border border-line bg-muted text-ink text-sm px-3 py-2 max-w-[44ch]'
+                : 'rounded-lg bg-danger-soft text-danger text-sm px-3 py-2 max-w-[44ch]'
+            }
+            role={notice ? 'status' : 'alert'}
           >
             {error}
           </div>
@@ -462,7 +477,7 @@ export function VoiceCall() {
               </button>
             </>
           )}
-          {isError && (
+          {isError && !isLimited && (
             <button
               onClick={() => void startSession()}
               className="h-11 px-6 rounded-lg bg-accent text-white font-medium hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
