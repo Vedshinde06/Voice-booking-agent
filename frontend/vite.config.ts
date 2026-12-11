@@ -1,12 +1,22 @@
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv } from 'vite'
-import type { ProxyOptions } from 'vite'
+import type { Plugin, ProxyOptions } from 'vite'
 import { fileURLToPath } from 'url'
 import { dirname, resolve } from 'path'
+import { PRODUCT_NAME, TAGLINE } from './src/brand.ts'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
+
+// Fills the brand placeholders in index.html from src/brand.ts.
+function brandHtml(): Plugin {
+  return {
+    name: 'brand-html',
+    transformIndexHtml: (html) =>
+      html.replaceAll('%PRODUCT_NAME%', PRODUCT_NAME).replaceAll('%TAGLINE%', TAGLINE),
+  }
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
@@ -23,7 +33,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), brandHtml()],
     resolve: {
       alias: {
         '@': resolve(__dirname, './src'),

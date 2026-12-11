@@ -1,6 +1,7 @@
 /**
  * Provider portal header: brand, doctor selector and a way back to booking.
  */
+import { PRODUCT_NAME } from "../../brand";
 import type { Provider, ProviderSelection } from "../types";
 
 interface ProviderHeaderProps {
@@ -26,7 +27,7 @@ export function ProviderHeader({
             href="#/"
             className="whitespace-nowrap font-serif text-lg font-semibold text-ink transition-colors hover:text-accent sm:text-xl"
           >
-            Booking Assistant
+            {PRODUCT_NAME}
           </a>
           <span className="hidden text-line sm:inline" aria-hidden="true">
             |
@@ -63,7 +64,7 @@ export function ProviderHeader({
           </label>
 
           <a
-            href="#/"
+            href="#/book"
             className="whitespace-nowrap text-sm font-medium text-accent transition-colors hover:text-accent-hover"
           >
             Back to booking

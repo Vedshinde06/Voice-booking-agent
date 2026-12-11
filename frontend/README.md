@@ -1,4 +1,4 @@
-# Booking Assistant Frontend
+# OnCall Frontend
 
 React + TypeScript + Vite app with two tabs: Voice call and Chat.
 

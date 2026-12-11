@@ -1,6 +1,6 @@
 /**
- * App shell — routes between the patient booking experience and the provider
- * portal, then renders the patient header and two-column layout.
+ * App shell — routes between the landing page, the patient booking experience
+ * and the provider portal, then renders the patient header and two-column layout.
  */
 import { useEffect, useState } from "react";
 import { ChatWindow } from "./components/ChatWindow";
@@ -8,15 +8,12 @@ import { VoiceCall } from "./components/VoiceCall";
 import { useChat } from "./hooks/useChat";
 import { useHashRoute } from "./hooks/useHashRoute";
 import { ProviderPortal } from "./provider/ProviderPortal";
+import { LandingPage } from "./landing/LandingPage";
+import { PROGRESS_STEPS } from "./bookingSteps";
+import { PRODUCT_NAME } from "./brand";
 
 type Tab = "voice" | "chat";
 
-const PROGRESS_STEPS = [
-  { key: "collect_user", label: "Your details" },
-  { key: "choose_provider", label: "Choose a doctor" },
-  { key: "collect_date", label: "Pick a day and time" },
-  { key: "await_confirmation", label: "Confirm" },
-] as const;
 
 function mapStepToProgress(step: string): number {
   switch (step) {
@@ -104,7 +101,12 @@ function PatientApp() {
         <div className="max-w-6xl mx-auto px-8 h-full flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="w-2.5 h-2.5 rounded-full bg-accent" aria-hidden="true" />
-            <span className="font-serif text-xl font-semibold text-ink">Booking Assistant</span>
+            <a
+              href="#/"
+              className="font-serif text-xl font-semibold text-ink transition-colors hover:text-accent"
+            >
+              {PRODUCT_NAME}
+            </a>
           </div>
           <div className="flex items-center gap-2 sm:gap-4">
             <nav className="inline-flex rounded-full bg-muted p-1" role="tablist" aria-label="Interface selection">
@@ -243,7 +245,9 @@ function App() {
     window.scrollTo({ top: 0 });
   }, [route]);
 
-  return route === "provider" ? <ProviderPortal /> : <PatientApp />;
+  if (route === "provider") return <ProviderPortal />;
+  if (route === "book") return <PatientApp />;
+  return <LandingPage />;
 }
 
 export default App;

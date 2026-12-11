@@ -5,6 +5,7 @@
 import ReactMarkdown from "react-markdown";
 import { cn } from "@/lib/utils";
 import type { Message } from "../types";
+import { slipReferenceLabel } from "./slip";
 
 interface MessageBubbleProps {
   message: Message;
@@ -37,7 +38,14 @@ function formatDateTime(isoString: string | null | undefined): { date: string; t
   }
 }
 
-function AppointmentSlip({ booking }: { booking: Message["booking"] }) {
+export function AppointmentSlip({
+  booking,
+  showStatus = true,
+}: {
+  booking: Message["booking"];
+  /** Show the "Pending approval" stamp. Off for the landing page sample. */
+  showStatus?: boolean;
+}) {
   if (!booking) return null;
 
   // New backend returns booking with these keys: id, provider_name, specialization, service_name, start_time, end_time, status
@@ -59,6 +67,8 @@ function AppointmentSlip({ booking }: { booking: Message["booking"] }) {
   if (booking.id) {
     renderedBookingIds.add(booking.id);
   }
+
+  const referenceLabel = slipReferenceLabel(booking.id);
 
   // Build the second line: specialization, then service_name if different
   const secondLine = booking.specialization
@@ -103,16 +113,18 @@ function AppointmentSlip({ booking }: { booking: Message["booking"] }) {
           <p className="font-serif text-3xl font-semibold text-ink tabular-nums">
             {dateTime.time}
           </p>
-          {booking.id && (
-            <p className="text-xs text-ink-soft mt-1">Reference {booking.id}</p>
+          {referenceLabel && (
+            <p className="text-xs text-ink-soft mt-1">{referenceLabel}</p>
           )}
         </div>
-        <div
-          className="inline-block border-2 border-pending text-pending bg-pending-soft rounded-sm px-2 py-0.5 text-xs font-semibold rotate-[-3deg] origin-center"
-          style={{ transform: "rotate(-3deg)" }}
-        >
-          Pending approval
-        </div>
+        {showStatus && (
+          <div
+            className="inline-block border-2 border-pending text-pending bg-pending-soft rounded-sm px-2 py-0.5 text-xs font-semibold rotate-[-3deg] origin-center"
+            style={{ transform: "rotate(-3deg)" }}
+          >
+            Pending approval
+          </div>
+        )}
       </div>
     </div>
   );

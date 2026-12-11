@@ -2,6 +2,7 @@
  * Passcode gate shown in production before the portal loads any data.
  */
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { PRODUCT_NAME } from "../../brand";
 
 // Public demo passcode, baked into the bundle at build time. When unset the
 // demo card is hidden.
@@ -65,11 +66,11 @@ export function PasscodeScreen({ error, onUnlock }: PasscodeScreenProps) {
           <div className="flex items-center gap-3">
             <span className="h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true" />
             <span className="font-serif text-lg font-semibold text-ink sm:text-xl">
-              Booking Assistant
+              {PRODUCT_NAME}
             </span>
           </div>
           <a
-            href="#/"
+            href="#/book"
             className="whitespace-nowrap text-sm font-medium text-accent transition-colors hover:text-accent-hover"
           >
             Back to booking
