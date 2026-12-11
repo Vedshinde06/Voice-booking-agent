@@ -1,0 +1,2173 @@
+{
+  "resourceMetrics": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "telemetry.sdk.language",
+            "value": {
+              "stringValue": "python"
+            }
+          },
+          {
+            "key": "telemetry.sdk.name",
+            "value": {
+              "stringValue": "opentelemetry"
+            }
+          },
+          {
+            "key": "telemetry.sdk.version",
+            "value": {
+              "stringValue": "1.45.3"
+            }
+          },
+          {
+            "key": "service.instance.id",
+            "value": {
+              "stringValue": "039e99b2-90f8-424d-8333-ac1aa84ac082"
+            }
+          },
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "livekit-agents"
+            }
+          },
+          {
+            "key": "lk.cloud_agent_id",
+            "value": {
+              "stringValue": "CA_fSaEiyYWLeQN"
+            }
+          }
+        ]
+      },
+      "scopeMetrics": [
+        {
+          "scope": {
+            "name": "livekit-agents"
+          },
+          "metrics": [
+            {
+              "name": "lk.agents.usage.tts_characters",
+              "sum": {
+                "dataPoints": [
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "inworld/inworld-tts-2"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930777230749740",
+                    "timeUnixNano": "1796930805060185780",
+                    "asInt": "208"
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "inworld/inworld-tts-2"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930777230798965",
+                    "timeUnixNano": "1796930805060185780",
+                    "asDouble": 15.080000000000002
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "inworld/inworld-tts-2"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930805060185780",
+                    "timeUnixNano": "1796930835092806600",
+                    "asDouble": 8.010000000000005
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "inworld/inworld-tts-2"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930835092806600",
+                    "timeUnixNano": "1796930865123465783",
+                    "asDouble": 19.639999999999997
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "inworld/inworld-tts-2"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930865123465783",
+                    "timeUnixNano": "1796930895154504721",
+                    "asDouble": 18.59999999999999
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "inworld/inworld-tts-2"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930895154504721",
+                    "timeUnixNano": "1796930925185819975",
+                    "asDouble": 11.249999999999995
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "inworld/inworld-tts-2"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930925185819975",
+                    "timeUnixNano": "1796930955216398173",
+                    "asDouble": 13.350000000000009
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "inworld/inworld-tts-2"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930955216398173",
+                    "timeUnixNano": "1796930985247143888",
+                    "asDouble": 7.3100000000000005
+                  }
+                ],
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA",
+                "isMonotonic": true
+              }
+            },
+            {
+              "name": "lk.agents.usage.stt_audio_duration",
+              "unit": "s",
+              "sum": {
+                "dataPoints": [
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "deepgram/nova-3"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930781130296139",
+                    "timeUnixNano": "1796930805060185780",
+                    "asDouble": 28.199999999999978
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "deepgram/nova-3"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930805060185780",
+                    "timeUnixNano": "1796930835092806600",
+                    "asDouble": 28.599999999999973
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "deepgram/nova-3"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930835092806600",
+                    "timeUnixNano": "1796930865123465783",
+                    "asDouble": 30.899999999999956
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "deepgram/nova-3"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930865123465783",
+                    "timeUnixNano": "1796930895154504721",
+                    "asDouble": 29.29999999999996
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "deepgram/nova-3"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930895154504721",
+                    "timeUnixNano": "1796930925185819975",
+                    "asDouble": 31.899999999999956
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "deepgram/nova-3"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930925185819975",
+                    "timeUnixNano": "1796930955216398173",
+                    "asDouble": 29.29999999999998
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "deepgram/nova-3"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930955216398173",
+                    "timeUnixNano": "1796930985247143888",
+                    "asDouble": 24.29999999999996
+                  }
+                ],
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA",
+                "isMonotonic": true
+              }
+            },
+            {
+              "name": "lk.agents.usage.interruption_num_requests",
+              "sum": {
+                "dataPoints": [
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "adaptive interruption"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930875653721020",
+                    "timeUnixNano": "1796930895154504721",
+                    "asInt": "9"
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "adaptive interruption"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930925185819975",
+                    "timeUnixNano": "1796930955216398173",
+                    "asInt": "7"
+                  }
+                ],
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA",
+                "isMonotonic": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "telemetry.sdk.language",
+            "value": {
+              "stringValue": "python"
+            }
+          },
+          {
+            "key": "telemetry.sdk.name",
+            "value": {
+              "stringValue": "opentelemetry"
+            }
+          },
+          {
+            "key": "telemetry.sdk.version",
+            "value": {
+              "stringValue": "1.45.3"
+            }
+          },
+          {
+            "key": "service.instance.id",
+            "value": {
+              "stringValue": "039e99b2-90f8-424d-8333-ac1aa84ac082"
+            }
+          },
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "livekit-agents"
+            }
+          },
+          {
+            "key": "lk.cloud_agent_id",
+            "value": {
+              "stringValue": "CA_fSaEiyYWLeQN"
+            }
+          }
+        ]
+      },
+      "scopeMetrics": [
+        {
+          "scope": {
+            "name": "livekit-agents"
+          },
+          "metrics": [
+            {
+              "name": "lk.agents.event_loop.blocked_duration",
+              "description": "Duration of synchronous blocks detected on an agent event loop",
+              "unit": "s",
+              "histogram": {
+                "dataPoints": [
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "severity",
+                        "value": {
+                          "stringValue": "warning"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930775143290907",
+                    "timeUnixNano": "1796930805060185780",
+                    "count": "1",
+                    "sum": 0.10279335100040043,
+                    "bucketCounts": [
+                      "0",
+                      "1",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 0.10279335100040043,
+                    "max": 0.10279335100040043
+                  }
+                ],
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA"
+              }
+            },
+            {
+              "name": "gen_ai.invoke_agent.duration",
+              "description": "Agent invocation duration",
+              "unit": "s",
+              "histogram": {
+                "dataPoints": [
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "gen_ai.operation.name",
+                        "value": {
+                          "stringValue": "invoke_agent"
+                        }
+                      },
+                      {
+                        "key": "gen_ai.agent.name",
+                        "value": {
+                          "stringValue": "booking_voice_agent"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930782246051525",
+                    "timeUnixNano": "1796930805060185780",
+                    "count": "2",
+                    "sum": 17.957453464000537,
+                    "bucketCounts": [
+                      "0",
+                      "0",
+                      "1",
+                      "1",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 6.478730593000364,
+                    "max": 11.478722871000173
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "gen_ai.operation.name",
+                        "value": {
+                          "stringValue": "invoke_agent"
+                        }
+                      },
+                      {
+                        "key": "gen_ai.agent.name",
+                        "value": {
+                          "stringValue": "booking_voice_agent"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930805060185780",
+                    "timeUnixNano": "1796930835092806600",
+                    "count": "3",
+                    "sum": 18.365776868999546,
+                    "bucketCounts": [
+                      "0",
+                      "2",
+                      "1",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 4.203188327999669,
+                    "max": 9.868820422000226
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "gen_ai.operation.name",
+                        "value": {
+                          "stringValue": "invoke_agent"
+                        }
+                      },
+                      {
+                        "key": "gen_ai.agent.name",
+                        "value": {
+                          "stringValue": "booking_voice_agent"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930835092806600",
+                    "timeUnixNano": "1796930865123465783",
+                    "count": "1",
+                    "sum": 16.749195152000084,
+                    "bucketCounts": [
+                      "0",
+                      "0",
+                      "0",
+                      "1",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 16.749195152000084,
+                    "max": 16.749195152000084
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "gen_ai.operation.name",
+                        "value": {
+                          "stringValue": "invoke_agent"
+                        }
+                      },
+                      {
+                        "key": "gen_ai.agent.name",
+                        "value": {
+                          "stringValue": "booking_voice_agent"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930865123465783",
+                    "timeUnixNano": "1796930895154504721",
+                    "count": "3",
+                    "sum": 21.788716029000625,
+                    "bucketCounts": [
+                      "0",
+                      "1",
+                      "1",
+                      "1",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 2.7545376910002233,
+                    "max": 10.016695401000106
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "gen_ai.operation.name",
+                        "value": {
+                          "stringValue": "invoke_agent"
+                        }
+                      },
+                      {
+                        "key": "gen_ai.agent.name",
+                        "value": {
+                          "stringValue": "booking_voice_agent"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930895154504721",
+                    "timeUnixNano": "1796930925185819975",
+                    "count": "2",
+                    "sum": 30.86875776700026,
+                    "bucketCounts": [
+                      "0",
+                      "0",
+                      "0",
+                      "2",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 14.770398440000008,
+                    "max": 16.098359327000253
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "gen_ai.operation.name",
+                        "value": {
+                          "stringValue": "invoke_agent"
+                        }
+                      },
+                      {
+                        "key": "gen_ai.agent.name",
+                        "value": {
+                          "stringValue": "booking_voice_agent"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930925185819975",
+                    "timeUnixNano": "1796930955216398173",
+                    "count": "3",
+                    "sum": 21.5013878499999,
+                    "bucketCounts": [
+                      "0",
+                      "1",
+                      "2",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 4.445360247999815,
+                    "max": 8.844948294999995
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "gen_ai.operation.name",
+                        "value": {
+                          "stringValue": "invoke_agent"
+                        }
+                      },
+                      {
+                        "key": "gen_ai.agent.name",
+                        "value": {
+                          "stringValue": "booking_voice_agent"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930955216398173",
+                    "timeUnixNano": "1796930985247143888",
+                    "count": "3",
+                    "sum": 11.383590678000019,
+                    "bucketCounts": [
+                      "0",
+                      "3",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 3.213796737999928,
+                    "max": 4.2263902919999055
+                  }
+                ],
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA"
+              }
+            },
+            {
+              "name": "lk.agents.connection.acquire_time",
+              "description": "Time to acquire a connection (WebSocket only)",
+              "unit": "s",
+              "histogram": {
+                "dataPoints": [
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "inworld/inworld-tts-2"
+                        }
+                      },
+                      {
+                        "key": "connection_reused",
+                        "value": {
+                          "stringValue": "false"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930837531596070",
+                    "timeUnixNano": "1796930865123465783",
+                    "count": "1",
+                    "sum": 0.2055205620004017,
+                    "bucketCounts": [
+                      "0",
+                      "1",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 0.2055205620004017,
+                    "max": 0.2055205620004017
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "inworld/inworld-tts-2"
+                        }
+                      },
+                      {
+                        "key": "connection_reused",
+                        "value": {
+                          "stringValue": "false"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930865123465783",
+                    "timeUnixNano": "1796930895154504721",
+                    "count": "1",
+                    "sum": 0.007944841000153247,
+                    "bucketCounts": [
+                      "0",
+                      "1",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 0.007944841000153247,
+                    "max": 0.007944841000153247
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "inworld/inworld-tts-2"
+                        }
+                      },
+                      {
+                        "key": "connection_reused",
+                        "value": {
+                          "stringValue": "false"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796930925185819975",
+                    "timeUnixNano": "1796930955216398173",
+                    "count": "1",
+                    "sum": 0.13802925099980712,
+                    "bucketCounts": [
+                      "0",
+                      "1",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 0.13802925099980712,
+                    "max": 0.13802925099980712
+                  }
+                ],
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA"
+              }
+            },
+            {
+              "name": "lk.agents.turn.tts_ttfb",
+              "description": "Pipeline-level TTS time to first byte",
+              "unit": "s",
+              "histogram": {
+                "dataPoints": [
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796931000105456508",
+                    "timeUnixNano": "1796931003276388387",
+                    "count": "1",
+                    "sum": 0.3720038490000661,
+                    "bucketCounts": [
+                      "0",
+                      "1",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 0.3720038490000661,
+                    "max": 0.3720038490000661
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "inworld/inworld-tts-2"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796931000105703712",
+                    "timeUnixNano": "1796931003276388387",
+                    "count": "15",
+                    "sum": 8.346284073000334,
+                    "bucketCounts": [
+                      "0",
+                      "15",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 0.3623782720001145,
+                    "max": 1.6272064650001994
+                  }
+                ],
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA"
+              }
+            },
+            {
+              "name": "lk.agents.turn.transcription_delay",
+              "description": "Time from end of speech to transcript available",
+              "unit": "s",
+              "histogram": {
+                "dataPoints": [
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "deepgram/nova-3"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796931000105519463",
+                    "timeUnixNano": "1796931003276388387",
+                    "count": "16",
+                    "sum": 3.723479986190796,
+                    "bucketCounts": [
+                      "0",
+                      "16",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 0.1068274974822998,
+                    "max": 0.5884313583374023
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "deepgram/nova-3"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796931000105558092",
+                    "timeUnixNano": "1796931003276388387",
+                    "count": "16",
+                    "sum": 19.917405128479004,
+                    "bucketCounts": [
+                      "0",
+                      "16",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 0.9002189636230469,
+                    "max": 2.001122236251831
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "deepgram/nova-3"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "livekit"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796931000105596910",
+                    "timeUnixNano": "1796931003276388387",
+                    "count": "16",
+                    "sum": 0.0033848830003080366,
+                    "bucketCounts": [
+                      "0",
+                      "16",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 0.00017756899978849106,
+                    "max": 0.0002448609998282336
+                  }
+                ],
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA"
+              }
+            },
+            {
+              "name": "lk.agents.turn.e2e_latency",
+              "description": "End-to-end turn latency",
+              "unit": "s",
+              "histogram": {
+                "dataPoints": [
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "unknown"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "unknown"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796931000105636190",
+                    "timeUnixNano": "1796931003276388387",
+                    "count": "15",
+                    "sum": 55.453272104263306,
+                    "bucketCounts": [
+                      "0",
+                      "13",
+                      "2",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 2.1135177612304688,
+                    "max": 7.557819604873657
+                  },
+                  {
+                    "attributes": [
+                      {
+                        "key": "room_id",
+                        "value": {
+                          "stringValue": "RM_zAVKRw2Unyn6"
+                        }
+                      },
+                      {
+                        "key": "job_id",
+                        "value": {
+                          "stringValue": "AJ_fA8RvkLbySeU"
+                        }
+                      },
+                      {
+                        "key": "lk.cloud_agent_id",
+                        "value": {
+                          "stringValue": "CA_fSaEiyYWLeQN"
+                        }
+                      },
+                      {
+                        "key": "model_name",
+                        "value": {
+                          "stringValue": "unknown"
+                        }
+                      },
+                      {
+                        "key": "model_provider",
+                        "value": {
+                          "stringValue": "unknown"
+                        }
+                      }
+                    ],
+                    "startTimeUnixNano": "1796931000105671113",
+                    "timeUnixNano": "1796931003276388387",
+                    "count": "15",
+                    "sum": 23.70514088900063,
+                    "bucketCounts": [
+                      "0",
+                      "15",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      5,
+                      10,
+                      25,
+                      50,
+                      75,
+                      100,
+                      250,
+                      500,
+                      750,
+                      1000,
+                      2500,
+                      5000,
+                      7500,
+                      10000
+                    ],
+                    "min": 0.8300297610003327,
+                    "max": 2.501476779999848
+                  }
+                ],
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

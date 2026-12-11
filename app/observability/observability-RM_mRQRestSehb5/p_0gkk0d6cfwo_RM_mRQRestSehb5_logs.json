@@ -1,0 +1,1628 @@
+{
+  "resourceLogs": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "telemetry.sdk.language",
+            "value": {
+              "stringValue": "python"
+            }
+          },
+          {
+            "key": "telemetry.sdk.name",
+            "value": {
+              "stringValue": "opentelemetry"
+            }
+          },
+          {
+            "key": "telemetry.sdk.version",
+            "value": {
+              "stringValue": "1.45.3"
+            }
+          },
+          {
+            "key": "service.instance.id",
+            "value": {
+              "stringValue": "ca7aeb6b-a529-4ed5-8f39-8ee364a3f144"
+            }
+          },
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "unknown_service:python"
+            }
+          }
+        ]
+      },
+      "scopeLogs": [
+        {
+          "scope": {
+            "name": "__mp_main__"
+          },
+          "logRecords": [
+            {
+              "timeUnixNano": "1796972051705334784",
+              "observedTimeUnixNano": "1796972051759258212",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "worker internal key: len=43 sha8=c7ed9fce"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/agent.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "entrypoint"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "157"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "__mp_main__"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "82a32c66-6fac-6ab4-a422-3142e4ebd5b7"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "ST8yISBdIyc="
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "livekit.agents"
+          },
+          "logRecords": [
+            {
+              "timeUnixNano": "1796972051843379712",
+              "observedTimeUnixNano": "1796972051843848141",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "adaptive interruption detector initialized"
+              },
+              "attributes": [
+                {
+                  "key": "base_url",
+                  "value": {
+                    "stringValue": "http://inference.livekit.svc.cluster.local/v1"
+                  }
+                },
+                {
+                  "key": "detection_interval",
+                  "value": {
+                    "doubleValue": 0.1
+                  }
+                },
+                {
+                  "key": "audio_prefix_duration",
+                  "value": {
+                    "doubleValue": 1
+                  }
+                },
+                {
+                  "key": "max_audio_duration",
+                  "value": {
+                    "intValue": "3"
+                  }
+                },
+                {
+                  "key": "min_frames",
+                  "value": {
+                    "intValue": "2"
+                  }
+                },
+                {
+                  "key": "inference_timeout",
+                  "value": {
+                    "doubleValue": 0.7
+                  }
+                },
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/.venv/lib/python3.12/site-packages/livekit/agents/inference/interruption.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "__init__"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "349"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "livekit.agents"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "39ff5f31-c268-676c-6fb8-fdab144dcbaf"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "pVC1PochleU="
+            },
+            {
+              "timeUnixNano": "1796972051854020864",
+              "observedTimeUnixNano": "1796972051854787835",
+              "severityNumber": "SEVERITY_NUMBER_WARN",
+              "severityText": "WARN",
+              "body": {
+                "stringValue": "event loop blocked for 137ms at \"/app/.venv/lib/python3.12/site-packages/livekit/agents/voice/agent_session.py\", line 821, in options; synchronous work on the agent loop delays audio and turn handling, move it to a thread or an async client"
+              },
+              "attributes": [
+                {
+                  "key": "duration",
+                  "value": {
+                    "doubleValue": 0.137
+                  }
+                },
+                {
+                  "key": "threshold",
+                  "value": {
+                    "doubleValue": 0.1
+                  }
+                },
+                {
+                  "key": "gc_time",
+                  "value": {
+                    "doubleValue": 0.0023
+                  }
+                },
+                {
+                  "key": "cpu_time",
+                  "value": {
+                    "doubleValue": 0.07
+                  }
+                },
+                {
+                  "key": "task",
+                  "value": {
+                    "stringValue": "job_user_entrypoint"
+                  }
+                },
+                {
+                  "key": "stack",
+                  "value": {
+                    "stringValue": "# loop thread sampled 121ms into the stall\n  File \"/app/voice/agent.py\", line 210, in entrypoint\n  File \"/app/.venv/lib/python3.12/site-packages/livekit/agents/voice/agent_session.py\", line 1122, in start\n  File \"/app/.venv/lib/python3.12/site-packages/livekit/agents/voice/agent_session.py\", line 821, in options"
+                  }
+                },
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/.venv/lib/python3.12/site-packages/livekit/agents/telemetry/loop_monitor.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "_emit_log"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "492"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "livekit.agents"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "64ae9184-8fd9-caeb-1e81-73e301735023"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "ST8yISBdIyc="
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "__mp_main__"
+          },
+          "logRecords": [
+            {
+              "timeUnixNano": "1796972052401178112",
+              "observedTimeUnixNano": "1796972052401575048",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "voice session started room=booking-voice-b6ff5b072de92d3412d650ea"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/agent.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "entrypoint"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "212"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "__mp_main__"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "059c273b-2c1a-152c-2f2d-98d62d256dc6"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "pVC1PochleU="
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "livekit.agents"
+          },
+          "logRecords": [
+            {
+              "timeUnixNano": "1796972052472690688",
+              "observedTimeUnixNano": "1796972052472978389",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "RoomIO linked to participant"
+              },
+              "attributes": [
+                {
+                  "key": "lk.pii.participant_identity",
+                  "value": {
+                    "stringValue": "visitor-0b1b2760bd71be6cfbaf"
+                  }
+                },
+                {
+                  "key": "lk.pii.room_name",
+                  "value": {
+                    "stringValue": "booking-voice-b6ff5b072de92d3412d650ea"
+                  }
+                },
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/.venv/lib/python3.12/site-packages/livekit/agents/voice/room_io/room_io.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "set_participant"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "341"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "livekit.agents"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "30b5560f-eaee-7606-c2c5-4924dae18a6e"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "pVC1PochleU="
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "voice.backend_client"
+          },
+          "logRecords": [
+            {
+              "timeUnixNano": "1796972052666589696",
+              "observedTimeUnixNano": "1796972052666939428",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "wake: status=200 latency_ms=262"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/backend_client.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "wake"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "53"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "voice.backend_client"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "c50be52c-8f62-ae50-a5ad-bbf876743a15"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "pVC1PochleU="
+            },
+            {
+              "timeUnixNano": "1796972075155420672",
+              "observedTimeUnixNano": "1796972075155579969",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "Backend call: status=200 latency_ms=5031.8 session_id=booking-voice-b6ff5b072de92d3412d650ea"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/backend_client.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "73"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "voice.backend_client"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "a59c4b2c-480d-d67f-3395-e66b22d00903"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "8NwzMQX0NKs="
+            },
+            {
+              "timeUnixNano": "1796972093229548800",
+              "observedTimeUnixNano": "1796972093229736295",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "Backend call: status=200 latency_ms=3252.3 session_id=booking-voice-b6ff5b072de92d3412d650ea"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/backend_client.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "73"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "voice.backend_client"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "91a2e335-754d-088a-ef99-7fbb2dcf070b"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "s/odZtl8CxI="
+            },
+            {
+              "timeUnixNano": "1796972108311181312",
+              "observedTimeUnixNano": "1796972108311388932",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "Backend call: status=200 latency_ms=2536.1 session_id=booking-voice-b6ff5b072de92d3412d650ea"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/backend_client.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "73"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "voice.backend_client"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "b4fe9b92-dba0-2d80-0501-874aead043a3"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "agpeCwKNpu4="
+            },
+            {
+              "timeUnixNano": "1796972128540494336",
+              "observedTimeUnixNano": "1796972128540682268",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "Backend call: status=200 latency_ms=1067.8 session_id=booking-voice-b6ff5b072de92d3412d650ea"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/backend_client.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "73"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "voice.backend_client"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "daa9c381-c779-ca72-e619-0cbb556f7891"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "/x+fW3tmaXA="
+            },
+            {
+              "timeUnixNano": "1796972138296379904",
+              "observedTimeUnixNano": "1796972138296607344",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "Backend call: status=200 latency_ms=2673.6 session_id=booking-voice-b6ff5b072de92d3412d650ea"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/backend_client.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "73"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "voice.backend_client"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "dc1ccf89-2385-b525-9860-3bdcd3045f9e"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "Efpo6eIwto4="
+            },
+            {
+              "timeUnixNano": "1796972151753925632",
+              "observedTimeUnixNano": "1796972151754116952",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "Backend call: status=200 latency_ms=1380.1 session_id=booking-voice-b6ff5b072de92d3412d650ea"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/backend_client.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "73"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "voice.backend_client"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "d0ae5f92-c4a0-8c1d-d17e-3fa6211ea8e1"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "WNFV5mjWD9Q="
+            },
+            {
+              "timeUnixNano": "1796972161825232640",
+              "observedTimeUnixNano": "1796972161825432159",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "Backend call: status=200 latency_ms=2251.7 session_id=booking-voice-b6ff5b072de92d3412d650ea"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/backend_client.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "73"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "voice.backend_client"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "de60b276-c750-f6a0-4f76-c0e495f568b6"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "PXYt/RUQCE8="
+            },
+            {
+              "timeUnixNano": "1796972174992426496",
+              "observedTimeUnixNano": "1796972174992668078",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "Backend call: status=200 latency_ms=2418.2 session_id=booking-voice-b6ff5b072de92d3412d650ea"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/backend_client.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "73"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "voice.backend_client"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "ca207a93-ad75-7d97-6437-502cc42b34cd"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "r/BgVtiwFls="
+            },
+            {
+              "timeUnixNano": "1796972191902688768",
+              "observedTimeUnixNano": "1796972191902917245",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "Backend call: status=200 latency_ms=1178.4 session_id=booking-voice-b6ff5b072de92d3412d650ea"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/backend_client.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "73"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "voice.backend_client"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "4d80cfa2-fd86-e56b-758d-22a611453cbf"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "ERZhpPTCfUw="
+            },
+            {
+              "timeUnixNano": "1796972204010697472",
+              "observedTimeUnixNano": "1796972204010866973",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "Backend call: status=200 latency_ms=836.5 session_id=booking-voice-b6ff5b072de92d3412d650ea"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/backend_client.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "73"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "voice.backend_client"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "96fa1ce7-49c8-0969-18d5-d1a1dc694eb9"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "21ebSmieIvg="
+            },
+            {
+              "timeUnixNano": "1796972211043744512",
+              "observedTimeUnixNano": "1796972211043924902",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "Backend call: status=200 latency_ms=766.7 session_id=booking-voice-b6ff5b072de92d3412d650ea"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/backend_client.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "73"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "voice.backend_client"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "d65dd02a-8d13-02a6-77ac-dcf047f27e08"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "X0fPsgKXJac="
+            },
+            {
+              "timeUnixNano": "1796972217718409472",
+              "observedTimeUnixNano": "1796972217718567677",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "Backend call: status=200 latency_ms=892.4 session_id=booking-voice-b6ff5b072de92d3412d650ea"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/backend_client.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "73"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "voice.backend_client"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "6b3e1136-3df5-3d09-2d91-35a9eb9fb2c0"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "u9JeUJbBUuI="
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "__mp_main__"
+          },
+          "logRecords": [
+            {
+              "timeUnixNano": "1796972228026032896",
+              "observedTimeUnixNano": "1796972228026198581",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "Automatic idle nudge sent"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/agent.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "entrypoint"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "241"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "__mp_main__"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "1a8e9753-8141-7f40-33f4-ca581caad2b5"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "pVC1PochleU="
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "livekit.agents"
+          },
+          "logRecords": [
+            {
+              "timeUnixNano": "1796972230785782528",
+              "observedTimeUnixNano": "1796972230786111337",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "closing agent session due to participant disconnect (disable via `RoomInputOptions.close_on_disconnect=False`)"
+              },
+              "attributes": [
+                {
+                  "key": "room",
+                  "value": {
+                    "stringValue": "booking-voice-b6ff5b072de92d3412d650ea"
+                  }
+                },
+                {
+                  "key": "participant",
+                  "value": {
+                    "stringValue": "visitor-0b1b2760bd71be6cfbaf"
+                  }
+                },
+                {
+                  "key": "reason",
+                  "value": {
+                    "stringValue": "CLIENT_INITIATED"
+                  }
+                },
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/.venv/lib/python3.12/site-packages/livekit/agents/voice/room_io/room_io.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "_on_participant_disconnected"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "478"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "livekit.agents"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "648528e4-bf8e-5399-a953-59990d7b4000"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "pVC1PochleU="
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "__mp_main__"
+          },
+          "logRecords": [
+            {
+              "timeUnixNano": "1796972232806626304",
+              "observedTimeUnixNano": "1796972232806814455",
+              "severityNumber": "SEVERITY_NUMBER_INFO",
+              "severityText": "INFO",
+              "body": {
+                "stringValue": "voice session closed room=booking-voice-b6ff5b072de92d3412d650ea"
+              },
+              "attributes": [
+                {
+                  "key": "region",
+                  "value": {
+                    "stringValue": "ap-south"
+                  }
+                },
+                {
+                  "key": "code.file.path",
+                  "value": {
+                    "stringValue": "/app/voice/agent.py"
+                  }
+                },
+                {
+                  "key": "code.function.name",
+                  "value": {
+                    "stringValue": "_on_session_close"
+                  }
+                },
+                {
+                  "key": "code.line.number",
+                  "value": {
+                    "intValue": "206"
+                  }
+                },
+                {
+                  "key": "room_id",
+                  "value": {
+                    "stringValue": "RM_mRQRestSehb5"
+                  }
+                },
+                {
+                  "key": "job_id",
+                  "value": {
+                    "stringValue": "AJ_ihgBTSZPwLFw"
+                  }
+                },
+                {
+                  "key": "lk.cloud_agent_id",
+                  "value": {
+                    "stringValue": "CA_fSaEiyYWLeQN"
+                  }
+                },
+                {
+                  "key": "logger.name",
+                  "value": {
+                    "stringValue": "__mp_main__"
+                  }
+                },
+                {
+                  "key": "lk.id",
+                  "value": {
+                    "stringValue": "d094a56a-48c2-96dc-bdd2-f54f9fa63732"
+                  }
+                }
+              ],
+              "flags": 3,
+              "traceId": "z7DUnc44YzByP8HzJe16lA==",
+              "spanId": "+DPn7XyW2Yc="
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

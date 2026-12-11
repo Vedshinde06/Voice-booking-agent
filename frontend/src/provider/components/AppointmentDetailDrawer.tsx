@@ -10,6 +10,7 @@ import {
   formatTimeRange,
   isPast,
 } from "../utils/format";
+import { maskPhone } from "../utils/phone";
 import type { AppointmentView } from "../types";
 
 interface AppointmentDetailDrawerProps {
@@ -180,12 +181,9 @@ export function AppointmentDetailDrawer({
                 </DetailRow>
                 <DetailRow label="Phone">
                   {appointment.patient?.phone ? (
-                    <a
-                      href={`tel:${appointment.patient.phone}`}
-                      className="text-accent hover:text-accent-hover"
-                    >
-                      {appointment.patient.phone}
-                    </a>
+                    <span className="tabular-nums">
+                      {maskPhone(appointment.patient.phone)}
+                    </span>
                   ) : (
                     "Not provided"
                   )}

@@ -1,0 +1,662 @@
+{
+  "items": [
+    {
+      "id": "item_618f87679e85",
+      "type": "agent_handoff",
+      "new_agent_id": "booking_voice_agent",
+      "created_at": 1796972051.844591
+    },
+    {
+      "id": "item_b96db8dc8deb",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "Hi! I can help you book an appointment. To start, may I have your name and phone number?"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1796972052.85209,
+        "stopped_speaking_at": 1796972058.476117,
+        "tts_node_ttfb": 0.36311016599999846,
+        "playback_latency": 0.00042629241943359375
+      },
+      "created_at": 1796972052.85209
+    },
+    {
+      "id": "item_ef4d68be0e8d",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "My name is Vedan. My phone number is six two six two three two six two."
+      ],
+      "interrupted": false,
+      "transcript_confidence": 1.0,
+      "extra": {},
+      "metrics": {
+        "stt_metadata": {
+          "model_name": "deepgram/nova-3",
+          "model_provider": "livekit"
+        },
+        "started_speaking_at": 1796972059.7612748,
+        "stopped_speaking_at": 1796972065.0703344,
+        "transcription_delay": 0.21153712272644043,
+        "end_of_turn_delay": 2.001262903213501,
+        "on_user_turn_completed_delay": 0.0001846900000046503
+      },
+      "created_at": 1796972067.0724487
+    },
+    {
+      "id": "item_b6bb9fa83e01",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "Six two"
+      ],
+      "interrupted": false,
+      "transcript_confidence": 1.0,
+      "extra": {},
+      "metrics": {
+        "stt_metadata": {
+          "model_name": "deepgram/nova-3",
+          "model_provider": "livekit"
+        },
+        "started_speaking_at": 1796972068.7108078,
+        "stopped_speaking_at": 1796972069.219935,
+        "transcription_delay": 0.7077429294586182,
+        "end_of_turn_delay": 0.9006128311157227,
+        "on_user_turn_completed_delay": 0.0001864729999994097
+      },
+      "created_at": 1796972070.1215332
+    },
+    {
+      "id": "item_2ba40d8270f9",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "One moment. Thanks, Vedan! Let me confirm: your name is Vedan and your phone number is 626-232-6262. Is that correct?"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1796972075.5278614,
+        "stopped_speaking_at": 1796972086.6717734,
+        "llm_node_ttft": 2.5005040980000004,
+        "llm_node_ttfs": 5.035382433999999,
+        "tts_node_ttfb": 0.36901545100000277,
+        "playback_latency": 0.00016808509826660156,
+        "e2e_latency": 6.307926416397095,
+        "llm_metadata": {
+          "model_name": "unknown",
+          "model_provider": "unknown"
+        },
+        "tts_metadata": {
+          "model_name": "inworld/inworld-tts-2",
+          "model_provider": "livekit"
+        }
+      },
+      "created_at": 1796972070.129255
+    },
+    {
+      "id": "item_174c5946abaf",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "yes it is correct"
+      ],
+      "interrupted": false,
+      "transcript_confidence": 1.0,
+      "extra": {},
+      "metrics": {
+        "stt_metadata": {
+          "model_name": "deepgram/nova-3",
+          "model_provider": "livekit"
+        },
+        "started_speaking_at": 1796972087.9611068,
+        "stopped_speaking_at": 1796972089.0699391,
+        "transcription_delay": 0.34130072593688965,
+        "end_of_turn_delay": 0.9011399745941162,
+        "on_user_turn_completed_delay": 0.0001981500000027836
+      },
+      "created_at": 1796972089.9750602
+    },
+    {
+      "id": "item_6a81062dc710",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "One moment. Your name is Vedan and your phone number is 626-232-6262. Is that correct?"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1796972093.6155987,
+        "stopped_speaking_at": 1796972103.139213,
+        "llm_node_ttft": 2.5007060729999964,
+        "llm_node_ttfs": 3.2541484739999973,
+        "tts_node_ttfb": 0.3844303810000014,
+        "playback_latency": 0.0002200603485107422,
+        "e2e_latency": 4.54565954208374,
+        "llm_metadata": {
+          "model_name": "unknown",
+          "model_provider": "unknown"
+        },
+        "tts_metadata": {
+          "model_name": "inworld/inworld-tts-2",
+          "model_provider": "livekit"
+        }
+      },
+      "created_at": 1796972089.9815738
+    },
+    {
+      "id": "item_a6ab92ee1a6c",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "Yes. It is correct."
+      ],
+      "interrupted": false,
+      "transcript_confidence": 1.0,
+      "extra": {},
+      "metrics": {
+        "stt_metadata": {
+          "model_name": "deepgram/nova-3",
+          "model_provider": "livekit"
+        },
+        "started_speaking_at": 1796972103.8118622,
+        "stopped_speaking_at": 1796972104.8705015,
+        "transcription_delay": 0.44347429275512695,
+        "end_of_turn_delay": 0.9011859893798828,
+        "on_user_turn_completed_delay": 0.00019781999999679556
+      },
+      "created_at": 1796972105.7725499
+    },
+    {
+      "id": "item_83f21c50fef7",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "One moment. Great, you're all set, Vedan! We have Dr. Sneha Shinde for physiotherapy, Dr. Rahul Patil for dental care, and Dr. Atharva Jadhav for skin consultations. Which doctor would you like to see?"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1796972108.682295,
+        "stopped_speaking_at": 1796972122.4475718,
+        "llm_node_ttft": 2.5005503280000028,
+        "llm_node_ttfs": 2.539360490000007,
+        "tts_node_ttfb": 0.36804664599999626,
+        "playback_latency": 0.0002582073211669922,
+        "e2e_latency": 3.811793565750122,
+        "llm_metadata": {
+          "model_name": "unknown",
+          "model_provider": "unknown"
+        },
+        "tts_metadata": {
+          "model_name": "inworld/inworld-tts-2",
+          "model_provider": "livekit"
+        }
+      },
+      "created_at": 1796972105.7795749
+    },
+    {
+      "id": "item_ba6dae0cbcca",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "A physiotherapy doctor."
+      ],
+      "interrupted": false,
+      "transcript_confidence": 0.7692871,
+      "extra": {},
+      "metrics": {
+        "stt_metadata": {
+          "model_name": "deepgram/nova-3",
+          "model_provider": "livekit"
+        },
+        "started_speaking_at": 1796972123.610587,
+        "stopped_speaking_at": 1796972126.5698123,
+        "transcription_delay": 0.14135456085205078,
+        "end_of_turn_delay": 0.9001877307891846,
+        "on_user_turn_completed_delay": 0.0001778099999967253
+      },
+      "created_at": 1796972127.4709818
+    },
+    {
+      "id": "item_063c6d3b1ec5",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "Dr. Sneha Shinde it is! Which date would you like your appointment?"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1796972128.9516368,
+        "stopped_speaking_at": 1796972133.476802,
+        "llm_node_ttft": 1.0685141430000016,
+        "llm_node_ttfs": 1.070138134000004,
+        "tts_node_ttfb": 0.40875629900000376,
+        "playback_latency": 0.00021409988403320312,
+        "e2e_latency": 2.381824493408203,
+        "llm_metadata": {
+          "model_name": "unknown",
+          "model_provider": "unknown"
+        },
+        "tts_metadata": {
+          "model_name": "inworld/inworld-tts-2",
+          "model_provider": "livekit"
+        }
+      },
+      "created_at": 1796972127.4779835
+    },
+    {
+      "id": "item_bb640d7a15e5",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "Tomorrow tomorrow"
+      ],
+      "interrupted": false,
+      "transcript_confidence": 0.90722656,
+      "extra": {},
+      "metrics": {
+        "stt_metadata": {
+          "model_name": "deepgram/nova-3",
+          "model_provider": "livekit"
+        },
+        "started_speaking_at": 1796972133.8114629,
+        "stopped_speaking_at": 1796972134.7196763,
+        "transcription_delay": 0.29068732261657715,
+        "end_of_turn_delay": 0.9002690315246582,
+        "on_user_turn_completed_delay": 0.00019345400001213875
+      },
+      "created_at": 1796972135.6209862
+    },
+    {
+      "id": "item_7e8636d8715d",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "One moment. For tomorrow, Saturday December 12th, we have 9:00 AM, 9:30 AM, or 10:00 AM, which works for you?"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1796972138.6951568,
+        "stopped_speaking_at": 1796972147.3779385,
+        "llm_node_ttft": 2.500961118999996,
+        "llm_node_ttfs": 2.6755656630000004,
+        "tts_node_ttfb": 0.39672258299999896,
+        "playback_latency": 0.00024080276489257812,
+        "e2e_latency": 3.975480556488037,
+        "llm_metadata": {
+          "model_name": "unknown",
+          "model_provider": "unknown"
+        },
+        "tts_metadata": {
+          "model_name": "inworld/inworld-tts-2",
+          "model_provider": "livekit"
+        }
+      },
+      "created_at": 1796972135.6288047
+    },
+    {
+      "id": "item_5a86f877fa7e",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "works"
+      ],
+      "interrupted": false,
+      "transcript_confidence": 0.6386719,
+      "extra": {},
+      "metrics": {
+        "stt_metadata": {
+          "model_name": "deepgram/nova-3",
+          "model_provider": "livekit"
+        },
+        "started_speaking_at": 1796972148.3612769,
+        "stopped_speaking_at": 1796972149.469639,
+        "transcription_delay": 0.23665189743041992,
+        "end_of_turn_delay": 0.9008693695068359,
+        "on_user_turn_completed_delay": 0.00017334199999652355
+      },
+      "created_at": 1796972150.3716028
+    },
+    {
+      "id": "item_10f33586c1bf",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "I'm not sure which time you mean, would you like 9:00 AM, 9:30 AM, or 10:00 AM?"
+      ],
+      "interrupted": true,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1796972152.122882,
+        "stopped_speaking_at": 1796972158.063581,
+        "llm_node_ttft": 1.381006064999994,
+        "llm_node_ttfs": 1.3826246879999928,
+        "tts_node_ttfb": 0.36644979700000135,
+        "playback_latency": 0.00031948089599609375,
+        "e2e_latency": 2.653242826461792,
+        "llm_metadata": {
+          "model_name": "unknown",
+          "model_provider": "unknown"
+        },
+        "tts_metadata": {
+          "model_name": "inworld/inworld-tts-2",
+          "model_provider": "livekit"
+        }
+      },
+      "created_at": 1796972150.3794477
+    },
+    {
+      "id": "item_5b8dbd69bc81",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "I said ten AM."
+      ],
+      "interrupted": false,
+      "transcript_confidence": 0.953125,
+      "extra": {},
+      "metrics": {
+        "stt_metadata": {
+          "model_name": "deepgram/nova-3",
+          "model_provider": "livekit"
+        },
+        "started_speaking_at": 1796972157.311432,
+        "stopped_speaking_at": 1796972158.6694748,
+        "transcription_delay": 0.2917301654815674,
+        "end_of_turn_delay": 0.9008641242980957,
+        "on_user_turn_completed_delay": 0.00019867099999260063
+      },
+      "created_at": 1796972159.5714314
+    },
+    {
+      "id": "item_fbf48126acfa",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "Here's your recap: Dr. Sneha Shinde for physiotherapy on Saturday, December 12th at 10:00 AM. Shall I book it?"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1796972162.1980157,
+        "stopped_speaking_at": 1796972169.8810315,
+        "llm_node_ttft": 2.2531887290000157,
+        "llm_node_ttfs": 2.2566970870000205,
+        "tts_node_ttfb": 0.36800142699999583,
+        "playback_latency": 0.0001857280731201172,
+        "e2e_latency": 3.528540849685669,
+        "llm_metadata": {
+          "model_name": "unknown",
+          "model_provider": "unknown"
+        },
+        "tts_metadata": {
+          "model_name": "inworld/inworld-tts-2",
+          "model_provider": "livekit"
+        }
+      },
+      "created_at": 1796972159.5793357
+    },
+    {
+      "id": "item_bfe21f877304",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "Go ahead."
+      ],
+      "interrupted": false,
+      "transcript_confidence": 0.9941406,
+      "extra": {},
+      "metrics": {
+        "stt_metadata": {
+          "model_name": "deepgram/nova-3",
+          "model_provider": "livekit"
+        },
+        "started_speaking_at": 1796972171.0116427,
+        "stopped_speaking_at": 1796972171.6704555,
+        "transcription_delay": 0.23913836479187012,
+        "end_of_turn_delay": 0.90055251121521,
+        "on_user_turn_completed_delay": 0.00017180000000394102
+      },
+      "created_at": 1796972172.5720637
+    },
+    {
+      "id": "item_0e31f70539ad",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "All set! Your appointment with Dr. Sneha Shinde for physiotherapy on Saturday, December 12th at 10:00 AM is booked and pending the doctor's approval. Is there anything else I can help you with?"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1796972175.3858109,
+        "stopped_speaking_at": 1796972186.9613826,
+        "llm_node_ttft": 2.419541462000012,
+        "llm_node_ttfs": 2.4210221369999942,
+        "tts_node_ttfb": 0.39075703899999326,
+        "playback_latency": 0.0002124309539794922,
+        "e2e_latency": 3.715355396270752,
+        "llm_metadata": {
+          "model_name": "unknown",
+          "model_provider": "unknown"
+        },
+        "tts_metadata": {
+          "model_name": "inworld/inworld-tts-2",
+          "model_provider": "livekit"
+        }
+      },
+      "created_at": 1796972172.5793495
+    },
+    {
+      "id": "item_2304f4986d48",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "That's it. Thank you."
+      ],
+      "interrupted": false,
+      "transcript_confidence": 0.99902344,
+      "extra": {},
+      "metrics": {
+        "stt_metadata": {
+          "model_name": "deepgram/nova-3",
+          "model_provider": "livekit"
+        },
+        "started_speaking_at": 1796972188.4106505,
+        "stopped_speaking_at": 1796972189.8187847,
+        "transcription_delay": 0.24423432350158691,
+        "end_of_turn_delay": 0.9022188186645508,
+        "on_user_turn_completed_delay": 0.0001957069999889427
+      },
+      "created_at": 1796972190.7220025
+    },
+    {
+      "id": "item_9c0747e76680",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "You're welcome, Vedan! Have a great day."
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1796972192.2859576,
+        "stopped_speaking_at": 1796972195.1892662,
+        "llm_node_ttft": 1.179387257000002,
+        "llm_node_ttfs": 1.180783584000011,
+        "tts_node_ttfb": 0.3810929999999928,
+        "playback_latency": 0.00019788742065429688,
+        "e2e_latency": 2.467172861099243,
+        "llm_metadata": {
+          "model_name": "unknown",
+          "model_provider": "unknown"
+        },
+        "tts_metadata": {
+          "model_name": "inworld/inworld-tts-2",
+          "model_provider": "livekit"
+        }
+      },
+      "created_at": 1796972190.729849
+    },
+    {
+      "id": "item_d991964d8fa4",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "Sure, baby."
+      ],
+      "interrupted": false,
+      "transcript_confidence": 0.9902344,
+      "extra": {},
+      "metrics": {
+        "stt_metadata": {
+          "model_name": "deepgram/nova-3",
+          "model_provider": "livekit"
+        },
+        "started_speaking_at": 1796972201.061011,
+        "stopped_speaking_at": 1796972202.2703807,
+        "transcription_delay": 0.19197416305541992,
+        "end_of_turn_delay": 0.9006404876708984,
+        "on_user_turn_completed_delay": 0.0001891960000079962
+      },
+      "created_at": 1796972203.171985
+    },
+    {
+      "id": "item_3789e704f1c3",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "You're welcome! Take care."
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1796972204.3978267,
+        "stopped_speaking_at": 1796972206.3706205,
+        "llm_node_ttft": 0.8374713469999904,
+        "llm_node_ttfs": 0.8395996630000013,
+        "tts_node_ttfb": 0.3842942219999941,
+        "playback_latency": 0.00015807151794433594,
+        "e2e_latency": 2.127445936203003,
+        "llm_metadata": {
+          "model_name": "unknown",
+          "model_provider": "unknown"
+        },
+        "tts_metadata": {
+          "model_name": "inworld/inworld-tts-2",
+          "model_provider": "livekit"
+        }
+      },
+      "created_at": 1796972203.1798062
+    },
+    {
+      "id": "item_d8a3f51fb60d",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "Good night."
+      ],
+      "interrupted": false,
+      "transcript_confidence": 0.99902344,
+      "extra": {},
+      "metrics": {
+        "stt_metadata": {
+          "model_name": "deepgram/nova-3",
+          "model_provider": "livekit"
+        },
+        "started_speaking_at": 1796972207.6627133,
+        "stopped_speaking_at": 1796972208.2713146,
+        "transcription_delay": 0.5446889400482178,
+        "end_of_turn_delay": 2.0013680458068848,
+        "on_user_turn_completed_delay": 0.00016860499999893364
+      },
+      "created_at": 1796972210.273935
+    },
+    {
+      "id": "item_cf2e5934c1bc",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "Good night!"
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1796972211.4355118,
+        "stopped_speaking_at": 1796972212.4384878,
+        "llm_node_ttft": 0.7679085549999911,
+        "llm_node_ttfs": 0.7691408629999898,
+        "tts_node_ttfb": 0.3896903510000129,
+        "playback_latency": 0.00031185150146484375,
+        "e2e_latency": 3.1641972064971924,
+        "llm_metadata": {
+          "model_name": "unknown",
+          "model_provider": "unknown"
+        },
+        "tts_metadata": {
+          "model_name": "inworld/inworld-tts-2",
+          "model_provider": "livekit"
+        }
+      },
+      "created_at": 1796972210.2805133
+    },
+    {
+      "id": "item_9e40b2ef8c07",
+      "type": "message",
+      "role": "user",
+      "content": [
+        "Sweet dreams."
+      ],
+      "interrupted": false,
+      "transcript_confidence": 0.97802734,
+      "extra": {},
+      "metrics": {
+        "stt_metadata": {
+          "model_name": "deepgram/nova-3",
+          "model_provider": "livekit"
+        },
+        "started_speaking_at": 1796972213.9622931,
+        "stopped_speaking_at": 1796972214.820673,
+        "transcription_delay": 0.396747350692749,
+        "end_of_turn_delay": 2.001213550567627,
+        "on_user_turn_completed_delay": 0.00021855099998902006
+      },
+      "created_at": 1796972216.8228016
+    },
+    {
+      "id": "item_da389c3df3a4",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        "You too! Good night."
+      ],
+      "interrupted": false,
+      "extra": {},
+      "metrics": {
+        "started_speaking_at": 1796972218.0924714,
+        "stopped_speaking_at": 1796972219.9342477,
+        "llm_node_ttft": 0.8938344489999963,
+        "llm_node_ttfs": 0.895140098000013,
+        "tts_node_ttfb": 0.3719905349999806,
+        "playback_latency": 0.00025963783264160156,
+        "e2e_latency": 3.2717983722686768,
+        "llm_metadata": {
+          "model_name": "unknown",
+          "model_provider": "unknown"
+        },
+        "tts_metadata": {
+          "model_name": "inworld/inworld-tts-2",
+          "model_provider": "livekit"
+        }
+      },
+      "created_at": 1796972216.83075
+    }
+  ]
+}

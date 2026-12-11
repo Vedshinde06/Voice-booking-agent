@@ -1,7 +1,48 @@
 /**
  * Passcode gate shown in production before the portal loads any data.
  */
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+
+// Public demo passcode, baked into the bundle at build time. When unset the
+// demo card is hidden.
+const DEMO_PASSCODE = (import.meta.env.VITE_DEMO_PASSCODE ?? "").trim();
+
+function DemoPasscodeCard({ passcode }: { passcode: string }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(passcode);
+    } catch {
+      return;
+    }
+    setCopied(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="mt-6 rounded-xl border border-accent/30 bg-accent-soft p-4">
+      <p className="text-xs font-medium uppercase tracking-wide text-accent">Demo passcode</p>
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <code className="font-mono text-base font-semibold text-ink">{passcode}</code>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="inline-flex h-8 min-w-16 items-center justify-center rounded-lg border border-accent/40 bg-surface px-3 text-xs font-medium text-accent transition-colors hover:bg-accent hover:text-white"
+        >
+          <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+        </button>
+      </div>
+      <p className="mt-3 text-xs text-ink-soft">
+        This is a demo portal. Patient data is sample data.
+      </p>
+    </div>
+  );
+}
 
 interface PasscodeScreenProps {
   error: string | null;
@@ -43,6 +84,8 @@ export function PasscodeScreen({ error, onUnlock }: PasscodeScreenProps) {
         >
           <h1 className="font-serif text-2xl font-semibold text-ink">Provider portal</h1>
           <p className="mt-1 text-sm text-ink-soft">Demo data only.</p>
+
+          {DEMO_PASSCODE && <DemoPasscodeCard passcode={DEMO_PASSCODE} />}
 
           <label htmlFor="provider-passcode" className="mt-6 block text-sm font-medium text-ink">
             Passcode

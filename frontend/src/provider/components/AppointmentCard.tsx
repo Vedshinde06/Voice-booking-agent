@@ -4,6 +4,7 @@
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "./StatusBadge";
 import { formatTime, isPast } from "../utils/format";
+import { maskPhone } from "../utils/phone";
 import type { AppointmentView } from "../types";
 
 interface AppointmentCardProps {
@@ -55,8 +56,10 @@ export function AppointmentCard({
             <p className="truncate font-medium text-ink">
               {appointment.patient?.name ?? "Unknown patient"}
             </p>
-            <p className="text-sm text-ink-soft">
-              {appointment.patient?.phone ?? "Phone unavailable"}
+            <p className="text-sm tabular-nums text-ink-soft">
+              {appointment.patient?.phone
+                ? maskPhone(appointment.patient.phone)
+                : "Phone unavailable"}
             </p>
             <p className="mt-1 truncate text-sm text-ink-soft">
               {appointment.service?.name ?? "Unknown service"}
