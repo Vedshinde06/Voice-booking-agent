@@ -72,8 +72,11 @@ def test_database_url() -> str:
     dev_url = get_dev_database_url()
     
     if test_url == dev_url:
+        from app.core.database import redact_database_url
+
         pytest.fail(
-            f"TEST_DATABASE_URL ({test_url}) equals DATABASE_URL ({dev_url}). "
+            f"TEST_DATABASE_URL ({redact_database_url(test_url)}) equals the dev "
+            f"database ({redact_database_url(dev_url)}). "
             "Refusing to run tests against the development database. "
             "Set TEST_DATABASE_URL to a different database."
         )
@@ -116,7 +119,7 @@ def guard_app_engine_url():
     """Verify the app's engine URL points to the test database."""
     # This runs after the app's engine is created (which happens at import time)
     # We need to import the engine to check it
-    from app.core.database import engine as app_engine
+    from app.core.database import engine as app_engine, redact_database_url
     url_str = str(app_engine.url)
     
     # Guard a: database name must end with "_test" (strip query parameters)
@@ -124,7 +127,7 @@ def guard_app_engine_url():
     if not db_name.endswith("_test"):
         pytest.fail(
             f"Guard failed: app engine database name '{db_name}' does not end with '_test'. "
-            f"Full URL: {url_str}. Tests must run against a test database."
+            f"URL: {redact_database_url(url_str)}. Tests must run against a test database."
         )
     
     # Guard b: host must be localhost, 127.0.0.1, or docker-compose service name
@@ -135,7 +138,7 @@ def guard_app_engine_url():
     if host not in allowed_hosts:
         pytest.fail(
             f"Guard failed: app engine host '{host}' is not allowed. "
-            f"Allowed: {allowed_hosts}. Full URL: {url_str}. "
+            f"Allowed: {allowed_hosts}. URL: {redact_database_url(url_str)}. "
             "Tests must not run against remote databases (e.g., Neon)."
         )
 

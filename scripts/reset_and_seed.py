@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.base import Base
 from app.core.config import get_settings
-from app.core.database import engine, async_session_maker
+from app.core.database import async_session_maker, engine, redact_database_url
 from app.models.user import User
 from app.models.provider import Provider
 from app.models.service import Service
@@ -163,7 +163,7 @@ async def main() -> None:
     if settings.environment == "production":
         print("WARNING: Running in production mode with explicit flag!")
 
-    print(f"Database: {settings.database_url}")
+    print(f"Database: {redact_database_url(settings.database_url)}")
     print(f"Debug mode: {settings.debug}")
 
     await reset_database()

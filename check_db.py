@@ -5,10 +5,12 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+from app.core.database import redact_database_url  # noqa: E402  (after load_dotenv)
+
 async def check_db():
     db_url = os.getenv('DATABASE_URL', 'postgresql+asyncpg://postgres:postgres@localhost:5432/appointment_agent')
     db_url = db_url.replace('postgresql+asyncpg://', 'postgresql://')
-    print(f'Database URL: {db_url}')
+    print(f'Database: {redact_database_url(db_url)}')
     
     conn = await asyncpg.connect(db_url)
     

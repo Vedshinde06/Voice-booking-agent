@@ -26,7 +26,9 @@ def test_normalize_neon_postgresql_url():
     assert connect_args["timeout"] == 15
     redacted = redact_database_url(url)
     assert "supersecret" not in redacted
-    assert redacted.startswith("postgresql://user:***@ep-abc.neon.tech/db")
+    assert "user" not in redacted
+    assert "sslmode" not in redacted
+    assert redacted == "postgresql://ep-abc.neon.tech/db"
 
 
 def test_normalize_neon_postgres_scheme_url():
@@ -50,8 +52,8 @@ def test_normalize_localhost_url_unchanged_semantics():
     assert normalized == url
     assert connect_args == {}
     redacted = redact_database_url(url)
-    assert "postgres:postgres@" not in redacted
-    assert "postgres:***@localhost:5432/appointment_agent" in redacted
+    assert "@" not in redacted
+    assert redacted == "postgresql+asyncpg://localhost:5432/appointment_agent"
 
 
 def _create_test_app():

@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from sqlalchemy import text
+from sqlalchemy import URL, make_url, text
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -34,29 +34,26 @@ def _is_local_db_host(host: str | None) -> bool:
 
 
 def redact_database_url(url: str) -> str:
-    """Return a database URL with the password removed (never log secrets)."""
+    """Return a log-safe form of a database URL: scheme, host, port and database only.
+
+    The username, password and query string (which can also carry credentials)
+    are dropped, e.g. "postgresql+asyncpg://ep-abc.neon.tech/db". Never log or
+    print a database URL without passing it through this first.
+    """
     try:
-        parts = urlsplit(url)
+        parsed = make_url((url or "").strip())
     except Exception:
         return "<invalid-database-url>"
-    if not parts.scheme:
-        return "<invalid-database-url>"
-
-    username = parts.username or ""
-    hostname = parts.hostname or ""
-    if not hostname and not username:
-        return urlunsplit((parts.scheme, parts.netloc, parts.path, parts.query, parts.fragment))
-
-    userinfo = ""
-    if username:
-        userinfo = username
-        if parts.password is not None:
-            userinfo += ":***"
-        userinfo += "@"
-
-    port = f":{parts.port}" if parts.port else ""
-    netloc = f"{userinfo}{hostname}{port}"
-    return urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
+    if parsed.drivername.startswith("sqlite"):
+        return f"{parsed.drivername}:///{parsed.database or ''}"
+    # Rebuild from the safe parts only (URL.set(username=None) keeps the old value).
+    safe = URL.create(
+        drivername=parsed.drivername,
+        host=parsed.host,
+        port=parsed.port,
+        database=parsed.database,
+    )
+    return safe.render_as_string(hide_password=True)
 
 
 def normalize_database_url(url: str) -> tuple[str, dict[str, Any]]:

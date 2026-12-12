@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.base import Base
 from app.core.config import get_settings
-from app.core.database import engine, async_session_maker
+from app.core.database import async_session_maker, engine, redact_database_url
 from app.models.provider import Provider
 from app.models.service import Service
 
@@ -126,7 +126,7 @@ async def main() -> int:
             return 1
         print("WARNING: Running seed in production mode with explicit flag!")
 
-    print(f"Database: {settings.database_url}")
+    print(f"Database: {redact_database_url(settings.database_url)}")
     print(f"Environment: {settings.environment}")
 
     await ensure_tables_exist()
