@@ -33,6 +33,7 @@ from app.tools.availability import check_availability as check_availability_back
 from app.tools.booking import create_booking as create_booking_backend
 from app.core.http_client import get_http_client
 from app.observability.logging_config import get_logger
+from app.services.provider_resolver import ordered_providers
 from app.utils.date_parser import parse_date
 from app.utils.consent import is_affirmation
 
@@ -308,6 +309,8 @@ async def list_providers(
         return Command(
             update={"messages": [ToolMessage(content="ERROR: couldn't fetch the list of doctors.", tool_call_id=tool_call_id)]}
         )
+    # Same order and numbering as the system prompt list and the resolver.
+    provider_details = ordered_providers(provider_details)
 
     if not provider_details:
         return Command(

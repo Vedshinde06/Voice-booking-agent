@@ -97,6 +97,10 @@ class BookingConversationState(BaseModel):
         default=False,
         description="Voice: the last reply confirmed a booking and asked if the caller needs anything else"
     )
+    resolved_provider_id: Optional[int] = Field(
+        default=None,
+        description="Doctor the user chose this turn, resolved in code (set on the turn's first LLM step)"
+    )
     end_call: bool = Field(
         default=False,
         description="Voice: this turn's reply is the final goodbye (reset every turn)"

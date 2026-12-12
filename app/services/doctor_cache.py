@@ -11,6 +11,7 @@ from app.core.database import get_db_session
 from app.models.provider import Provider
 from app.models.service import Service
 from app.observability.logging_config import get_logger
+from app.services.provider_resolver import ordered_providers
 
 logger = get_logger(__name__)
 
@@ -177,17 +178,18 @@ class DoctorCache:
 
     def get_system_prompt_block(self, doctors: Sequence[object] | None = None) -> str:
         """Generate the doctor list block for the system prompt."""
-        doctors = self._cache if doctors is None else doctors
+        doctors = ordered_providers(self._cache if doctors is None else doctors)
         if not doctors:
             return ""
 
         lines = ["DOCTORS (from the database; these are the only doctors that exist):"]
-        for d in doctors:
+        for position, d in enumerate(doctors, start=1):
             lines.append(
-                f"  {getattr(d, 'id', '')}. {_doctor_name(d)}, "
-                f"{_doctor_specialization(d)}, service: {getattr(d, 'service_name', '')}"
+                f"  {position}. {_doctor_name(d)}, "
+                f"{_doctor_specialization(d)}, service: {getattr(d, 'service_name', '')}, "
+                f"provider_id={getattr(d, 'id', '')}"
             )
-        lines.append("Never mention any other doctor, specialty or service. Use these ids as provider_id.")
+        lines.append("Never mention any other doctor, specialty or service. Always use the provider_id value, not the list number.")
         lines.append("The doctor list is above; don't call list_providers unless the caller asks you to refresh it.")
         return "\n".join(lines)
 
@@ -197,7 +199,7 @@ class DoctorCache:
         doctors: Sequence[object] | None = None,
     ) -> str:
         """Generate fallback text listing the real doctors."""
-        doctors = self._cache if doctors is None else doctors
+        doctors = ordered_providers(self._cache if doctors is None else doctors)
         if not doctors:
             return "I can't load our doctors right now. Please try again in a moment."
 

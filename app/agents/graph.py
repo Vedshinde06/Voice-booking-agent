@@ -26,6 +26,11 @@ from app.services.doctor_cache import (
     normalise_name,
     validate_doctor_name,
 )
+from app.services.provider_resolver import (
+    describe_choice,
+    ordered_providers,
+    resolve_provider,
+)
 from app.tools.booking_tools import TOOLS
 from app.utils.consent import is_closing_reply
 
@@ -45,6 +50,7 @@ MAX_TOOL_CALLS_PER_TURN = 6
 def _build_messages(
     state: BookingConversationState,
     doctor_block: str = "",
+    choice_line: str = "",
 ) -> list[SystemMessage | AIMessage | ToolMessage]:
     """Build the message list: system prompt + trimmed conversation history.
 
@@ -57,6 +63,8 @@ def _build_messages(
     system_prompt = build_system_prompt(state, state.channel)
     if doctor_block:
         system_prompt += "\n\n" + doctor_block
+    if choice_line:
+        system_prompt += "\n\n" + choice_line
     messages: list = [SystemMessage(content=system_prompt)]
 
     # Take the last 12 messages from history, but ensure we don't split a
@@ -220,7 +228,17 @@ async def _chat_node_llm(state: BookingConversationState) -> Command:
             },
         )
 
-    messages = _build_messages(state, doctor_block)
+    # Doctor choice: resolved in code on the turn's first LLM step, kept for
+    # the rest of the turn (later steps run after tools may set provider_id).
+    if any(isinstance(m, AIMessage) for m in state.messages[last_user_idx + 1:]):
+        resolved_id = state.resolved_provider_id
+    else:
+        resolved_id = _resolve_doctor_choice(state, doctors)
+    ordered = ordered_providers(doctors)
+    resolved = next((d for d in ordered if d.id == resolved_id), None)
+    choice_line = describe_choice(resolved) if resolved is not None else ""
+
+    messages = _build_messages(state, doctor_block, choice_line)
 
     try:
         response = await llm_client.ainvoke_with_tools(messages)
@@ -249,10 +267,58 @@ async def _chat_node_llm(state: BookingConversationState) -> Command:
         # The checkpointer has already saved state from any tools that ran this turn.
         raise
 
+    if resolved is not None:
+        response = _enforce_resolved_provider(response, resolved.id)
+
     # Validate response for invalid doctor names
     validated_response = await _validate_and_fix_response(response, state)
-    
-    return Command(goto=END, update={"messages": [validated_response]})
+
+    return Command(
+        goto=END,
+        update={
+            "messages": [validated_response],
+            "resolved_provider_id": resolved.id if resolved is not None else None,
+        },
+    )
+
+
+def _at_doctor_choice(state: BookingConversationState) -> bool:
+    """The doctor-choice step: user registered, no doctor chosen yet."""
+    return state.user_id is not None and state.provider_id is None
+
+
+def _resolve_doctor_choice(state: BookingConversationState, doctors) -> int | None:
+    """Resolve the user's latest message to a provider id at the doctor-choice step."""
+    if not doctors or not _at_doctor_choice(state):
+        return None
+    provider = resolve_provider(state.last_user_message, ordered_providers(doctors))
+    if provider is None:
+        return None
+    logger.info("doctor choice resolved in code: provider_id=%s", provider.id)
+    return provider.id
+
+
+def _enforce_resolved_provider(response: AIMessage, resolved_id: int) -> AIMessage:
+    """Make check_availability use the provider resolved in code this turn."""
+    tool_calls = list(getattr(response, "tool_calls", None) or [])
+    changed = False
+    for i, tc in enumerate(tool_calls):
+        if tc.get("name") != "check_availability":
+            continue
+        args = dict(tc.get("args") or {})
+        if str(args.get("provider_id")) == str(resolved_id):
+            continue
+        logger.warning(
+            "check_availability provider_id corrected: model=%s resolved=%s",
+            args.get("provider_id"),
+            resolved_id,
+        )
+        args["provider_id"] = resolved_id
+        tool_calls[i] = {**tc, "args": args}
+        changed = True
+    if not changed:
+        return response
+    return response.model_copy(update={"tool_calls": tool_calls})
 
 
 async def _validate_and_fix_response(response: AIMessage, state: BookingConversationState) -> AIMessage:
