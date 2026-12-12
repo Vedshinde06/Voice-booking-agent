@@ -107,6 +107,20 @@ def _format_phone_for_readback(phone: str) -> str:
     return digits
 
 
+def _readback_instruction(name: str, phone: str) -> str:
+    """Tool result asking the model to read the identity back exactly once."""
+    sentence = (
+        f"Let me confirm: your name is {name.strip()} and your phone number is "
+        f"{_format_phone_for_readback(phone)}. Is that correct?"
+    )
+    return (
+        f'READBACK_REQUIRED: Say exactly: "{sentence}" Then wait for the caller. '
+        "If they say yes, call register_user again with the same name and phone. "
+        "If something is wrong, change only that part and call register_user again. "
+        "Do not continue until the caller says yes."
+    )
+
+
 @tool
 async def register_user(
     name: str,
@@ -123,9 +137,10 @@ async def register_user(
     Otherwise creates it (email null).
     Sets state: user_id, user_name, user_phone.
 
-    Voice channel: two-phase readback.
+    Voice channel: two-phase readback, done once by this gate.
     - First call: store pending_identity, return READBACK_REQUIRED.
-    - Second call (later turn, with affirmation): proceed with registration.
+    - Second call (later turn, same values, affirmation): proceed with registration.
+    - Phone already registered in this call: proceed without a readback.
     Text channel: immediate registration.
     """
     # Log without personal data
@@ -149,78 +164,41 @@ async def register_user(
     normalized_name = _normalize_name(name)
     normalized_phone = _normalize_phone(phone)
 
-    # Voice channel: two-phase readback
+    # Voice channel: the gate (not the model) asks for the single readback.
+    # - Already registered with this phone in this call: no readback again.
+    # - Pending identity with the same values, confirmed on a later turn: register.
+    # - Otherwise: store pending_identity and return READBACK_REQUIRED.
     if state.channel == "voice":
+        already_confirmed = (
+            state.user_id is not None
+            and _normalize_phone(state.user_phone or "") == normalized_phone
+        )
         pending = state.pending_identity
-
-        # Check if this call matches the pending identity
-        if pending is not None:
-            pending_name = pending.get("name")
-            pending_phone = pending.get("phone")
-            pending_turn = pending.get("turn", 0)
-
-            if pending_name == normalized_name and pending_phone == normalized_phone:
-                # Same identity - check if it's a later turn with affirmation
-                if state.turn_count > pending_turn and is_affirmation(state.last_user_message):
-                    # Proceed with registration (fall through to DB logic)
-                    pass
-                else:
-                    # Same turn or no affirmation - require readback again
-                    readback_phone = _format_phone_for_readback(phone)
-                    return Command(
-                        update={
-                            "messages": [
-                                ToolMessage(
-                                    content=(
-                                        "READBACK_REQUIRED: Say the name and the phone number back to the caller, "
-                                        "the digits grouped 3-3-4, and ask 'Is that correct?'. "
-                                        "Do not continue until the caller says yes."
-                                    ),
-                                    tool_call_id=tool_call_id,
-                                )
-                            ],
-                            "pending_identity": pending,
-                        }
-                    )
+        confirmed_now = (
+            pending is not None
+            and pending.get("name") == normalized_name
+            and pending.get("phone") == normalized_phone
+            and state.turn_count > pending.get("turn", 0)
+            and is_affirmation(state.last_user_message)
+        )
+        if not already_confirmed and not confirmed_now:
+            if (
+                pending is not None
+                and pending.get("name") == normalized_name
+                and pending.get("phone") == normalized_phone
+            ):
+                new_pending = pending  # same values: keep the turn it was first read back
             else:
-                # Different identity - new pending, require readback
                 new_pending = {
                     "name": normalized_name,
                     "phone": normalized_phone,
                     "turn": state.turn_count,
                 }
-                readback_phone = _format_phone_for_readback(phone)
-                return Command(
-                    update={
-                        "messages": [
-                            ToolMessage(
-                                content=(
-                                    "READBACK_REQUIRED: Say the name and the phone number back to the caller, "
-                                    "the digits grouped 3-3-4, and ask 'Is that correct?'. "
-                                    "Do not continue until the caller says yes."
-                                ),
-                                tool_call_id=tool_call_id,
-                            )
-                        ],
-                        "pending_identity": new_pending,
-                    }
-                )
-        else:
-            # No pending identity - first call, require readback
-            new_pending = {
-                "name": normalized_name,
-                "phone": normalized_phone,
-                "turn": state.turn_count,
-            }
             return Command(
                 update={
                     "messages": [
                         ToolMessage(
-                            content=(
-                                "READBACK_REQUIRED: Say the name and the phone number back to the caller, "
-                                "the digits grouped 3-3-4, and ask 'Is that correct?'. "
-                                "Do not continue until the caller says yes."
-                            ),
+                            content=_readback_instruction(name, phone),
                             tool_call_id=tool_call_id,
                         )
                     ],
