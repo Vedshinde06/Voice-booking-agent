@@ -41,30 +41,30 @@ async def seed_data(db: AsyncSession) -> None:
     """Insert seed data: 3 providers, each with 1 service."""
     print("Seeding providers and services...")
 
-    # Provider 1: Dr. Sneha Shinde - Physiotherapy
+    # Provider 1: Dr. Priya Shah - Physiotherapy
     provider1 = Provider(
         id=1,
-        name="Dr. Sneha Shinde",
+        name="Dr. Priya Shah",
         specialization="Physiotherapy",
         email="sneha.shinde@example.com",
         is_active=True,
         created_at=datetime.now(IST),
     )
 
-    # Provider 2: Dr. Rahul Patil - Dentist
+    # Provider 2: Dr. Ravi Kumar - Dentist
     provider2 = Provider(
         id=2,
-        name="Dr. Rahul Patil",
+        name="Dr. Ravi Kumar",
         specialization="Dentist",
         email="rahul.patil@example.com",
         is_active=True,
         created_at=datetime.now(IST),
     )
 
-    # Provider 3: Dr. Atharva Jadhav - Skin Specialist
+    # Provider 3: Dr. Maya Singh - Skin Specialist
     provider3 = Provider(
         id=3,
-        name="Dr. Atharva Jadhav",
+        name="Dr. Maya Singh",
         specialization="Skin Specialist",
         email="atharva.jadhav@example.com",
         is_active=True,
@@ -104,9 +104,9 @@ async def seed_data(db: AsyncSession) -> None:
     await db.commit()
 
     print("Seed data inserted:")
-    print("  Provider 1: Dr. Sneha Shinde (Physiotherapy) - Service 1: Physiotherapy Session (30 min, Rs.500)")
-    print("  Provider 2: Dr. Rahul Patil (Dentist) - Service 2: Dental Consultation (30 min, Rs.800)")
-    print("  Provider 3: Dr. Atharva Jadhav (Skin Specialist) - Service 3: Skin Consultation (30 min, Rs.1000)")
+    print("  Provider 1: Dr. Priya Shah (Physiotherapy) - Service 1: Physiotherapy Session (30 min, Rs.500)")
+    print("  Provider 2: Dr. Ravi Kumar (Dentist) - Service 2: Dental Consultation (30 min, Rs.800)")
+    print("  Provider 3: Dr. Maya Singh (Skin Specialist) - Service 3: Skin Consultation (30 min, Rs.1000)")
 
 
 async def verify_seed(db: AsyncSession) -> None:

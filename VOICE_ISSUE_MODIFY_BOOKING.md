@@ -1,7 +1,7 @@
 # Voice Booking Agent: Modify Booking After Confirmation
 
 ## The Problem
-After a user confirms a booking (e.g., "10:30 AM Saturday with Dr. Jadhav"), the `confirm_booking` tool **clears `provider_id`, `date`, `offered_slots`, `selected_slot`** from state (keeps only `user_id/name/phone` and the `booking` record).
+After a user confirms a booking (e.g., "10:30 AM Saturday with Dr. Singh"), the `confirm_booking` tool **clears `provider_id`, `date`, `offered_slots`, `selected_slot`** from state (keeps only `user_id/name/phone` and the `booking` record).
 
 When the user immediately says "I want a PM slot instead" or "change the time on the same day":
 1. LLM has no `provider_id` or `date` in state

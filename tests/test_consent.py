@@ -557,9 +557,9 @@ class TestDoctorCache:
             from app.models.service import Service
             
             # Create providers
-            p1 = Provider(name="Dr. Sneha Shinde", specialization="Physiotherapy", email="sneha@test.com", is_active=True)
-            p2 = Provider(name="Dr. Rahul Patil", specialization="Dentist", email="rahul@test.com", is_active=True)
-            p3 = Provider(name="Dr. Atharva Jadhav", specialization="Skin Specialist", email="atharva@test.com", is_active=True)
+            p1 = Provider(name="Dr. Priya Shah", specialization="Physiotherapy", email="sneha@test.com", is_active=True)
+            p2 = Provider(name="Dr. Ravi Kumar", specialization="Dentist", email="rahul@test.com", is_active=True)
+            p3 = Provider(name="Dr. Maya Singh", specialization="Skin Specialist", email="atharva@test.com", is_active=True)
             session.add_all([p1, p2, p3])
             await session.flush()
             
@@ -576,9 +576,9 @@ class TestDoctorCache:
             providers = result.scalars().all()
             assert len(providers) == 3
             names = [p.name for p in providers]
-            assert "Dr. Sneha Shinde" in names
-            assert "Dr. Rahul Patil" in names
-            assert "Dr. Atharva Jadhav" in names
+            assert "Dr. Priya Shah" in names
+            assert "Dr. Ravi Kumar" in names
+            assert "Dr. Maya Singh" in names
             
             # Test cache. Use the test session engine so the cache does not
             # leave pooled connections on the global app engine across loops.
@@ -595,9 +595,9 @@ class TestDoctorCache:
                 doctors = await cache.get_doctors()
             assert len(doctors) == 3
             names = [d.name for d in doctors]
-            assert "Dr. Sneha Shinde" in names
-            assert "Dr. Rahul Patil" in names
-            assert "Dr. Atharva Jadhav" in names
+            assert "Dr. Priya Shah" in names
+            assert "Dr. Ravi Kumar" in names
+            assert "Dr. Maya Singh" in names
             
             # Verify all have required fields
             for d in doctors:
@@ -617,9 +617,9 @@ class TestDoctorCache:
         
         # Mock the internal fetch to avoid DB dependency
         mock_doctors = [
-            type('Doctor', (), {'id': 1, 'name': 'Dr. Sneha Shinde', 'specialization': 'Physiotherapy', 'service_id': 1, 'service_name': 'Physiotherapy Session'})(),
-            type('Doctor', (), {'id': 2, 'name': 'Dr. Rahul Patil', 'specialization': 'Dentist', 'service_id': 2, 'service_name': 'Dental Consultation'})(),
-            type('Doctor', (), {'id': 3, 'name': 'Dr. Atharva Jadhav', 'specialization': 'Skin Specialist', 'service_id': 3, 'service_name': 'Skin Consultation'})(),
+            type('Doctor', (), {'id': 1, 'name': 'Dr. Priya Shah', 'specialization': 'Physiotherapy', 'service_id': 1, 'service_name': 'Physiotherapy Session'})(),
+            type('Doctor', (), {'id': 2, 'name': 'Dr. Ravi Kumar', 'specialization': 'Dentist', 'service_id': 2, 'service_name': 'Dental Consultation'})(),
+            type('Doctor', (), {'id': 3, 'name': 'Dr. Maya Singh', 'specialization': 'Skin Specialist', 'service_id': 3, 'service_name': 'Skin Consultation'})(),
         ]
         async def mock_fetch():
             return mock_doctors
@@ -648,9 +648,9 @@ class TestDoctorCache:
         from app.agents.graph import _validate_and_fix_response
 
         mock_doctors = [
-            {'id': 1, 'name': 'Dr. Sneha Shinde', 'specialization': 'Physiotherapy', 'service_id': 1, 'service_name': 'Physiotherapy Session'},
-            {'id': 2, 'name': 'Dr. Rahul Patil', 'specialization': 'Dentist', 'service_id': 2, 'service_name': 'Dental Consultation'},
-            {'id': 3, 'name': 'Dr. Atharva Jadhav', 'specialization': 'Skin Specialist', 'service_id': 3, 'service_name': 'Skin Consultation'},
+            {'id': 1, 'name': 'Dr. Priya Shah', 'specialization': 'Physiotherapy', 'service_id': 1, 'service_name': 'Physiotherapy Session'},
+            {'id': 2, 'name': 'Dr. Ravi Kumar', 'specialization': 'Dentist', 'service_id': 2, 'service_name': 'Dental Consultation'},
+            {'id': 3, 'name': 'Dr. Maya Singh', 'specialization': 'Skin Specialist', 'service_id': 3, 'service_name': 'Skin Consultation'},
         ]
 
         state = BookingConversationState(channel="text", last_user_message="")
@@ -660,9 +660,9 @@ class TestDoctorCache:
 
         assert "Dr. Anjali Mehta" not in validated.content
         assert "Our doctors are" in validated.content
-        assert "Dr. Sneha Shinde" in validated.content
-        assert "Dr. Rahul Patil" in validated.content
-        assert "Dr. Atharva Jadhav" in validated.content
+        assert "Dr. Priya Shah" in validated.content
+        assert "Dr. Ravi Kumar" in validated.content
+        assert "Dr. Maya Singh" in validated.content
 
     @pytest.mark.asyncio
     async def test_invalid_doctor_replaced_with_fallback_voice(self):
@@ -673,9 +673,9 @@ class TestDoctorCache:
         from app.agents.graph import _validate_and_fix_response
 
         mock_doctors = [
-            {'id': 1, 'name': 'Dr. Sneha Shinde', 'specialization': 'Physiotherapy', 'service_id': 1, 'service_name': 'Physiotherapy Session'},
-            {'id': 2, 'name': 'Dr. Rahul Patil', 'specialization': 'Dentist', 'service_id': 2, 'service_name': 'Dental Consultation'},
-            {'id': 3, 'name': 'Dr. Atharva Jadhav', 'specialization': 'Skin Specialist', 'service_id': 3, 'service_name': 'Skin Consultation'},
+            {'id': 1, 'name': 'Dr. Priya Shah', 'specialization': 'Physiotherapy', 'service_id': 1, 'service_name': 'Physiotherapy Session'},
+            {'id': 2, 'name': 'Dr. Ravi Kumar', 'specialization': 'Dentist', 'service_id': 2, 'service_name': 'Dental Consultation'},
+            {'id': 3, 'name': 'Dr. Maya Singh', 'specialization': 'Skin Specialist', 'service_id': 3, 'service_name': 'Skin Consultation'},
         ]
 
         state = BookingConversationState(channel="voice", last_user_message="")
@@ -684,7 +684,7 @@ class TestDoctorCache:
             validated = await _validate_and_fix_response(response, state)
 
         assert "Dr. Anjali Mehta" not in validated.content
-        assert "We have Dr. Sneha Shinde for Physiotherapy, Dr. Rahul Patil for Dentist, and Dr. Atharva Jadhav for Skin Specialist. Who would you like to see?" in validated.content
+        assert "We have Dr. Priya Shah for Physiotherapy, Dr. Ravi Kumar for Dentist, and Dr. Maya Singh for Skin Specialist. Who would you like to see?" in validated.content
 
     @pytest.mark.asyncio
     async def test_real_doctor_untouched(self):
@@ -695,13 +695,13 @@ class TestDoctorCache:
         from app.agents.graph import _validate_and_fix_response
 
         mock_doctors = [
-            {'id': 1, 'name': 'Dr. Sneha Shinde', 'specialization': 'Physiotherapy', 'service_id': 1, 'service_name': 'Physiotherapy Session'},
-            {'id': 2, 'name': 'Dr. Rahul Patil', 'specialization': 'Dentist', 'service_id': 2, 'service_name': 'Dental Consultation'},
-            {'id': 3, 'name': 'Dr. Atharva Jadhav', 'specialization': 'Skin Specialist', 'service_id': 3, 'service_name': 'Skin Consultation'},
+            {'id': 1, 'name': 'Dr. Priya Shah', 'specialization': 'Physiotherapy', 'service_id': 1, 'service_name': 'Physiotherapy Session'},
+            {'id': 2, 'name': 'Dr. Ravi Kumar', 'specialization': 'Dentist', 'service_id': 2, 'service_name': 'Dental Consultation'},
+            {'id': 3, 'name': 'Dr. Maya Singh', 'specialization': 'Skin Specialist', 'service_id': 3, 'service_name': 'Skin Consultation'},
         ]
 
         state = BookingConversationState(channel="text", last_user_message="")
-        response = AIMessage(content="I recommend Dr. Sneha Shinde for your appointment.")
+        response = AIMessage(content="I recommend Dr. Priya Shah for your appointment.")
         with patch("app.agents.graph.get_doctors", new=AsyncMock(return_value=mock_doctors)):
             validated = await _validate_and_fix_response(response, state)
 
@@ -717,14 +717,14 @@ class TestDoctorCache:
         from app.agents.graph import _validate_and_fix_response
 
         mock_doctors = [
-            {'id': 1, 'name': 'Dr. Sneha Shinde', 'specialization': 'Physiotherapy', 'service_id': 1, 'service_name': 'Physiotherapy Session'},
-            {'id': 2, 'name': 'Dr. Rahul Patil', 'specialization': 'Dentist', 'service_id': 2, 'service_name': 'Dental Consultation'},
-            {'id': 3, 'name': 'Dr. Atharva Jadhav', 'specialization': 'Skin Specialist', 'service_id': 3, 'service_name': 'Skin Consultation'},
+            {'id': 1, 'name': 'Dr. Priya Shah', 'specialization': 'Physiotherapy', 'service_id': 1, 'service_name': 'Physiotherapy Session'},
+            {'id': 2, 'name': 'Dr. Ravi Kumar', 'specialization': 'Dentist', 'service_id': 2, 'service_name': 'Dental Consultation'},
+            {'id': 3, 'name': 'Dr. Maya Singh', 'specialization': 'Skin Specialist', 'service_id': 3, 'service_name': 'Skin Consultation'},
         ]
 
         # User mentioned "Dr. Mehta" in their message
         state = BookingConversationState(channel="text", last_user_message="I don't have a Dr. Mehta")
-        response = AIMessage(content="Dr. Mehta is not available, but Dr. Sneha Shinde is.")
+        response = AIMessage(content="Dr. Mehta is not available, but Dr. Priya Shah is.")
         with patch("app.agents.graph.get_doctors", new=AsyncMock(return_value=mock_doctors)):
             validated = await _validate_and_fix_response(response, state)
 

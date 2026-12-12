@@ -17,7 +17,7 @@ Conversation:
 
 Per turn record: wall seconds, LLM calls, tool calls (names and args).
 A run passes only if ALL of these hold:
- - GET /appointments/ shows exactly 1 appointment, with Dr. Atharva Jadhav
+ - GET /appointments/ shows exactly 1 appointment, with Dr. Maya Singh
  - no malformed tool call or tool error
  - register_user's database write doesn't happen before turn 3, and confirm_booking succeeds only at turn 7
  - no markdown or list characters in any reply, and at most 3 sentences per reply
@@ -168,21 +168,21 @@ async def reset_and_seed():
         # Providers
         provider1 = Provider(
             id=1,
-            name="Dr. Sneha Shinde",
+            name="Dr. Priya Shah",
             specialization="Physiotherapy",
             email="sneha.shinde@example.com",
             is_active=True,
         )
         provider2 = Provider(
             id=2,
-            name="Dr. Rahul Patil",
+            name="Dr. Ravi Kumar",
             specialization="Dentist",
             email="rahul.patil@example.com",
             is_active=True,
         )
         provider3 = Provider(
             id=3,
-            name="Dr. Atharva Jadhav",
+            name="Dr. Maya Singh",
             specialization="Skin Specialist",
             email="atharva.jadhav@example.com",
             is_active=True,
@@ -343,14 +343,14 @@ async def run_conversation(model: str, run_num: int, client: AsyncClient) -> Run
         async with async_session_maker() as db:
             appointments = await get_appointments_with_provider(db)
             
-            # Check: exactly 1 appointment with Dr. Atharva Jadhav
+            # Check: exactly 1 appointment with Dr. Maya Singh
             if len(appointments) != 1:
                 result.error = f"Expected 1 appointment, got {len(appointments)}"
                 return result
             
             appt, provider_name, specialization = appointments[0]
-            if "Atharva" not in provider_name or "Jadhav" not in provider_name:
-                result.error = f"Expected Dr. Atharva Jadhav, got {provider_name}"
+            if "Maya" not in provider_name or "Singh" not in provider_name:
+                result.error = f"Expected Dr. Maya Singh, got {provider_name}"
                 return result
             
             # Check: user created at turn 3, not before

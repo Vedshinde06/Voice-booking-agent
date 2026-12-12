@@ -81,8 +81,8 @@ async def test_one_shot():
     resp = result.get("response", "")
     tprint(session, "agent", resp)
     step = result.get("step", "")
-    check("T1 user created + slots shown for Atharva tomorrow",
-          "Atharva" in resp and "09:00" in resp and step == "offer_slots",
+    check("T1 user created + slots shown for Maya tomorrow",
+          "Maya" in resp and "09:00" in resp and step == "offer_slots",
           f"step={step}, resp={resp[:120]}")
     await asyncio.sleep(2)
 
@@ -238,8 +238,8 @@ async def test_change_of_mind():
     resp = result.get("response", "")
     tprint(session, "agent", resp)
     step = result.get("step", "")
-    check("T6 new slots for Dr. Sneha on 3 dec 2026",
-          "Sneha" in resp and "09:00" in resp and step == "offer_slots",
+    check("T6 new slots for Dr. Priya on 3 dec 2026",
+          "Priya" in resp and "09:00" in resp and step == "offer_slots",
           f"step={step}, resp={resp[:120]}")
     await asyncio.sleep(2)
 

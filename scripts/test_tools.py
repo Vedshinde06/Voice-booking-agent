@@ -188,11 +188,11 @@ async def test_propose_booking():
           ai_msg.startswith("ERROR:") and s.selected_slot is None,
           f"msg={ai_msg[:80]}")
 
-    # 6c: propose_booking(2) -> recap with Dr. Atharva Jadhav
+    # 6c: propose_booking(2) -> recap with Dr. Maya Singh
     result = await call(propose_booking, slot_number=2, tool_call_id="tc15", state=s)
     ai_msg = get_ai_msg(result)
     check("6c propose_booking(2) -> recap",
-          s.selected_slot is not None and "Atharva Jadhav" in ai_msg,
+          s.selected_slot is not None and "Maya Singh" in ai_msg,
           f"selected_slot={s.selected_slot}, msg={ai_msg[:100]}")
 
 

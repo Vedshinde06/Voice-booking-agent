@@ -54,7 +54,7 @@ def normalise_name(value: str) -> str:
 
     Casefolds, removes the "Dr."/"Dr" honorific, strips punctuation and
     markdown characters, and collapses whitespace. This lets variants like
-    "**Dr. Sneha Shinde**", "Dr Sneha Shinde" and "sneha shinde" compare equal.
+    "**Dr. Priya Shah**", "Dr Priya Shah" and "priya shah" compare equal.
     """
     text = (value or "").casefold()
     text = _DOCTOR_PREFIX_RE.sub("", text)

@@ -22,7 +22,7 @@ from app.schemas.booking import BookingResponse
 from app.utils.consent import is_affirmation, is_closing_reply
 
 BOOKED_REPLY = (
-    "You're booked with Dr. Sneha Shinde on Monday, 14 December at 10 AM, "
+    "You're booked with Dr. Priya Shah on Monday, 14 December at 10 AM, "
     "pending the doctor's approval. Is there anything else I can help you with?"
 )
 
@@ -115,7 +115,7 @@ async def _seed_proposed_booking(session_id: str, channel: str = "voice") -> Non
         {
             "messages": [
                 HumanMessage(content="The 10 AM slot please."),
-                AIMessage(content="Dr. Sneha Shinde on Monday, 14 December at 10 AM. Shall I book it?"),
+                AIMessage(content="Dr. Priya Shah on Monday, 14 December at 10 AM. Shall I book it?"),
             ],
             "user_id": 1,
             "user_name": "Test Caller",
@@ -187,7 +187,7 @@ async def test_booking_then_other_closings_end_call(harness, closing):
 async def test_anything_else_question_added_when_model_leaves_it_out():
     """The end-call rule needs the booking reply to ask the question; it is added if missing."""
     fake_llm = BookingFakeLLM(
-        booked_reply="You're booked with Dr. Sneha Shinde on Monday, 14 December at 10 AM, pending approval."
+        booked_reply="You're booked with Dr. Priya Shah on Monday, 14 December at 10 AM, pending approval."
     )
     original_graph, patches = _make_harness(fake_llm)
     try:

@@ -184,8 +184,8 @@ async def test_one_shot():
         print(f"  LLM calls: {calls}, tokens: {tokens}")
         print(f"  Tools: {tool_calls}")
         step = result.get("step", "")
-        check("T1 user created + slots shown for Atharva tomorrow",
-              "Atharva" in resp and "09:00" in resp and step == "offer_slots",
+        check("T1 user created + slots shown for Maya tomorrow",
+              "Maya" in resp and "09:00" in resp and step == "offer_slots",
               f"step={step}")
     finally:
         instr.uninstall()
@@ -362,8 +362,8 @@ async def test_change_of_mind():
         print(f"  LLM calls: {calls}, tokens: {tokens}")
         print(f"  Tools: {tool_calls}")
         step = result.get("step", "")
-        check("T6 new slots for Dr. Sneha on 3 dec 2026",
-              "Sneha" in resp and "09:00" in resp and step == "offer_slots",
+        check("T6 new slots for Dr. Priya on 3 dec 2026",
+              "Priya" in resp and "09:00" in resp and step == "offer_slots",
               f"step={step}")
         await asyncio.sleep(2)
         print(f"  T6 total LLM calls: {total_calls}, total tokens: {total_tokens}")

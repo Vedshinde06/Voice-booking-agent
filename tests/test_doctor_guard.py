@@ -14,21 +14,21 @@ from app.services.doctor_cache import DoctorInfo, get_doctor_cache
 DOCTORS = [
     DoctorInfo(
         id=1,
-        name="Dr. Sneha Shinde",
+        name="Dr. Priya Shah",
         specialization="Physiotherapy",
         service_id=1,
         service_name="Physiotherapy Session",
     ),
     DoctorInfo(
         id=2,
-        name="Dr. Rahul Patil",
+        name="Dr. Ravi Kumar",
         specialization="Dentist",
         service_id=2,
         service_name="Dental Consultation",
     ),
     DoctorInfo(
         id=3,
-        name="Dr. Atharva Jadhav",
+        name="Dr. Maya Singh",
         specialization="Skin Specialist",
         service_id=3,
         service_name="Skin Consultation",
@@ -36,20 +36,20 @@ DOCTORS = [
 ]
 
 REAL_DOCTORS_REPLY = (
-    "1. Dr. Sneha Shinde \u2013 Physiotherapy "
-    "2. Dr. Rahul Patil \u2013 Dentist "
-    "3. Dr. Atharva Jadhav \u2013 Skin Specialist"
+    "1. Dr. Priya Shah \u2013 Physiotherapy "
+    "2. Dr. Ravi Kumar \u2013 Dentist "
+    "3. Dr. Maya Singh \u2013 Skin Specialist"
 )
 
 EXPECTED_TEXT_FALLBACK = (
-    "Our doctors are Dr. Sneha Shinde (Physiotherapy), "
-    "Dr. Rahul Patil (Dentist), Dr. Atharva Jadhav (Skin Specialist). "
+    "Our doctors are Dr. Priya Shah (Physiotherapy), "
+    "Dr. Ravi Kumar (Dentist), Dr. Maya Singh (Skin Specialist). "
     "Who would you like to see?"
 )
 
 EXPECTED_VOICE_FALLBACK = (
-    "We have Dr. Sneha Shinde for Physiotherapy, "
-    "Dr. Rahul Patil for Dentist, and Dr. Atharva Jadhav for Skin Specialist. "
+    "We have Dr. Priya Shah for Physiotherapy, "
+    "Dr. Ravi Kumar for Dentist, and Dr. Maya Singh for Skin Specialist. "
     "Who would you like to see?"
 )
 
@@ -78,10 +78,10 @@ async def test_real_doctors_reply_passes_unchanged(channel):
 @pytest.mark.parametrize(
     "reply",
     [
-        "Dr Rahul Patil can see you.",
-        "Dr. Patil can see you.",
-        "Atharva can see you.",
-        "**Dr. Sneha Shinde** can see you.",
+        "Dr Ravi Kumar can see you.",
+        "Dr. Kumar can see you.",
+        "Maya can see you.",
+        "**Dr. Priya Shah** can see you.",
     ],
 )
 async def test_real_doctor_variants_pass_unchanged(reply):
@@ -144,7 +144,7 @@ async def test_empty_doctor_list_fails_open(caplog):
 @pytest.mark.asyncio
 async def test_doctor_from_user_message_is_left_alone():
     """A name the user mentioned is not treated as invented."""
-    reply = "Dr. Mehta is not available, but Dr. Sneha Shinde is."
+    reply = "Dr. Mehta is not available, but Dr. Priya Shah is."
 
     with patch("app.agents.graph.get_doctors", new=AsyncMock(return_value=DOCTORS)):
         result = await _validate_and_fix_response(
@@ -162,19 +162,19 @@ async def _seed_doctors(session_maker) -> None:
     async with session_maker() as session:
         providers = [
             Provider(
-                name="Dr. Sneha Shinde",
+                name="Dr. Priya Shah",
                 specialization="Physiotherapy",
                 email="sneha@test.com",
                 is_active=True,
             ),
             Provider(
-                name="Dr. Rahul Patil",
+                name="Dr. Ravi Kumar",
                 specialization="Dentist",
                 email="rahul@test.com",
                 is_active=True,
             ),
             Provider(
-                name="Dr. Atharva Jadhav",
+                name="Dr. Maya Singh",
                 specialization="Skin Specialist",
                 email="atharva@test.com",
                 is_active=True,
