@@ -37,6 +37,6 @@ logs/
 *.sqlite3
 *.log
 docker-compose.yml
-booking_agent_graph.*
+docs/
 opencode.json
-otp.json
+scripts/manual/

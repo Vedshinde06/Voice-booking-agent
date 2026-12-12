@@ -206,7 +206,7 @@ Names and purpose only. Templates: `.env.example`, `frontend/.env.example`, `voi
 Create the local test database once (connects to the compose Postgres on localhost):
 
 ```powershell
-.\.venv\Scripts\python setup_test_db.py
+.\.venv\Scripts\python -m scripts.setup_test_db
 ```
 
 | Suite | Command | Tests |
@@ -229,11 +229,11 @@ voice/v1_reference/  Earlier worker version, kept for reference, not deployed
 frontend/       React + Vite UI: landing page, booking app, provider portal
 frontend/api/   Vercel function: passcode-gated proxy for the provider portal
 frontend/tests/ Vitest suite
-scripts/        Seeding, DB checks, secret generation, latency and model benchmarks
+scripts/        Seeding, test DB setup, DB checks, graph diagram, secret generation, benchmarks
+scripts/manual/ Old ad hoc check scripts and request bodies (not part of the test suite)
+docs/           Agent graph diagram and design notes
 deploy/         Production env template for the backend
 ```
-
-The repo root also has older ad hoc scripts and request fixtures (`test_*.py`, `test_*.json`). They are not part of the pytest suite, which only collects from `tests/`.
 
 ## Contact
 

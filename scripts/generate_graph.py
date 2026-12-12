@@ -23,15 +23,15 @@ async def generate_diagram():
         mermaid_png = mermaid_graph.draw_mermaid_png()
         
         # Save PNG
-        with open("booking_agent_graph.png", "wb") as f:
+        with open("docs/booking_agent_graph.png", "wb") as f:
             f.write(mermaid_png)
-        print("Saved booking_agent_graph.png")
+        print("Saved docs/booking_agent_graph.png")
         
         # Also save Mermaid source
         mermaid_text = mermaid_graph.draw_mermaid()
-        with open("booking_agent_graph.mmd", "w") as f:
+        with open("docs/booking_agent_graph.mmd", "w") as f:
             f.write(mermaid_text)
-        print("Saved booking_agent_graph.mmd")
+        print("Saved docs/booking_agent_graph.mmd")
         print("\nMermaid diagram:")
         print(mermaid_text)
         

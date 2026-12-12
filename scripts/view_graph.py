@@ -5,7 +5,7 @@ import tempfile
 import os
 
 # Read the Mermaid diagram
-with open("booking_agent_graph.mmd", "r") as f:
+with open("docs/booking_agent_graph.mmd", "r") as f:
     mermaid_code = f.read()
 
 # Create an HTML file with Mermaid.js
@@ -50,11 +50,11 @@ html_content = f"""
 """
 
 # Write HTML file
-with open("booking_agent_graph.html", "w") as f:
+with open("docs/booking_agent_graph.html", "w") as f:
     f.write(html_content)
 
-print("Generated booking_agent_graph.html")
+print("Generated docs/booking_agent_graph.html")
 print("Opening in browser...")
 
 # Open in browser
-webbrowser.open(f"file://{os.path.abspath('booking_agent_graph.html')}")
+webbrowser.open(f"file://{os.path.abspath('docs/booking_agent_graph.html')}")
