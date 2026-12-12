@@ -9,15 +9,16 @@ import { PRODUCT_NAME, TAGLINE } from "../brand";
 import { BOOK_HREF, PROVIDER_HREF } from "../routes";
 import type { BookingResponse } from "../types";
 
-// Clearly fictional data, only used to show what a confirmation slip looks
-// like. id 0 hides the reference line and skips the slip's de-duplication.
+// Made-up appointment (one of the demo doctors), only used to show what a
+// confirmation slip looks like. id 0 hides the reference line and skips the
+// slip's de-duplication.
 const SAMPLE_BOOKING: BookingResponse = {
   id: 0,
   provider_id: 0,
-  provider_name: "Dr. Sample Doctor",
-  specialization: "General Physician",
+  provider_name: "Dr. Priya Shah",
+  specialization: "Physiotherapy",
   service_id: 0,
-  service_name: "Consultation",
+  service_name: "Physiotherapy Session",
   start_time: "2026-01-15T10:30:00+05:30",
   end_time: "2026-01-15T11:00:00+05:30",
   status: "pending",
