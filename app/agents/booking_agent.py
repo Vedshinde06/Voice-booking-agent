@@ -152,6 +152,9 @@ class BookingAgent:
         # Remember the caller's last message (never logged)
         state.last_user_message = message
 
+        # end_call is decided per turn (by chat_node), never carried over
+        state.end_call = False
+
         # Add user message to state
         state.messages.append(HumanMessage(content=message))
 
@@ -203,7 +206,7 @@ class BookingAgent:
         # Booking is already enriched by the tool; just pass it through
         booking_response = _serialize_datetime(final_state.booking) if booking_created else None
 
-        return {
+        result = {
             "response": response_text,
             "step": step,
             "slots": _serialize_datetime(final_state.offered_slots),
@@ -217,6 +220,10 @@ class BookingAgent:
             "provider_id": final_state.provider_id,
             "service_id": final_state.service_id,
         }
+        # Voice only: tells the worker to hang up after speaking this reply
+        if channel == "voice":
+            result["end_call"] = bool(final_state.end_call)
+        return result
 
 
 # Singleton instance

@@ -19,6 +19,13 @@ LIMIT_TEXT = "Sorry, the demo has reached its daily limit. Please try again tomo
 
 
 @dataclass
+class BackendReply:
+    """One backend turn: the reply text and whether the call should end after it."""
+    text: str
+    end_call: bool = False
+
+
+@dataclass
 class BackendClient:
     base_url: str
     timeout: float
@@ -59,6 +66,14 @@ class BackendClient:
         POST to {base_url}/agent/chat with JSON {"message": message, "session_id": session_id, "channel": "voice"}.
         Returns the "response" field stripped.
         """
+        return (await self.chat_turn(message, session_id)).text
+
+    async def chat_turn(self, message: str, session_id: str) -> "BackendReply":
+        """
+        Same call as chat(), also returning the backend's end_call flag.
+        end_call is True only when the backend sent "end_call": true; a missing
+        field (older backend) or any error gives False.
+        """
         url = f"{self.base_url.rstrip('/')}/agent/chat"
         payload = {
             "message": message,
@@ -76,14 +91,14 @@ class BackendClient:
                 data = response.json()
                 reply = data.get("response", "").strip()
                 if not reply:
-                    return ERROR_TEXT
-                return reply
+                    return BackendReply(ERROR_TEXT)
+                return BackendReply(reply, end_call=data.get("end_call") is True)
             elif response.status_code == 401:
                 sent = self._client.headers.get("X-Internal-Key")
                 logger.warning("backend 401: key sent %s", fingerprint(sent))
-                return ERROR_TEXT
+                return BackendReply(ERROR_TEXT)
             elif response.status_code == 503:
-                return BUSY_TEXT
+                return BackendReply(BUSY_TEXT)
             elif response.status_code == 429:
                 # Check detail for daily limit
                 try:
@@ -91,19 +106,19 @@ class BackendClient:
                 except Exception:
                     detail = ""
                 if "daily" in detail.lower():
-                    return LIMIT_TEXT
-                return BUSY_TEXT
+                    return BackendReply(LIMIT_TEXT)
+                return BackendReply(BUSY_TEXT)
             else:
-                return ERROR_TEXT
+                return BackendReply(ERROR_TEXT)
         except httpx.TimeoutException:
             latency_ms = (time.monotonic() - start) * 1000
             logger.warning("Backend call: timeout latency_ms=%.1f session_id=%s", latency_ms, session_id)
-            return ERROR_TEXT
+            return BackendReply(ERROR_TEXT)
         except httpx.ConnectError:
             latency_ms = (time.monotonic() - start) * 1000
             logger.warning("Backend call: connection error latency_ms=%.1f session_id=%s", latency_ms, session_id)
-            return ERROR_TEXT
+            return BackendReply(ERROR_TEXT)
         except Exception as e:
             latency_ms = (time.monotonic() - start) * 1000
             logger.warning("Backend call: error=%s latency_ms=%.1f session_id=%s", type(e).__name__, latency_ms, session_id)
-            return ERROR_TEXT
+            return BackendReply(ERROR_TEXT)

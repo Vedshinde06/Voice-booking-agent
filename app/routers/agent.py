@@ -6,6 +6,7 @@ import traceback
 import secrets
 from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, status, Header
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from app.agents.booking_agent import booking_agent
@@ -67,6 +68,11 @@ class ChatResponse(BaseModel):
     availability: dict | None = Field(default=None, description="Full availability response")
     provider_id: Optional[int] = Field(default=None, description="Selected provider ID")
     service_id: Optional[int] = Field(default=None, description="Selected service ID")
+
+
+class VoiceChatResponse(ChatResponse):
+    """Voice-channel response: ChatResponse plus the hang-up signal for the worker."""
+    end_call: bool = Field(default=False, description="Voice only: end the call after speaking this reply")
 
 
 def _retry_after_seconds() -> int:
@@ -186,6 +192,14 @@ async def chat_with_agent(
             channel=request.channel,
         )
         logger.info("Agent chat success: session_id=%s..., step=%s", request.session_id[:8], result.get("step"))
+        end_call = bool(result.pop("end_call", False))
+        if request.channel == "voice":
+            # Returned directly so response_model=ChatResponse does not drop end_call
+            if end_call:
+                logger.info("Agent chat end_call: session_id=%s...", request.session_id[:8])
+            return JSONResponse(
+                content=VoiceChatResponse(**result, end_call=end_call).model_dump(mode="json")
+            )
         return ChatResponse(**result)
     except Exception as e:
         error_msg = str(e).lower()

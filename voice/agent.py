@@ -6,7 +6,7 @@ import time
 from typing import AsyncIterable
 
 from livekit import agents
-from livekit.agents import Agent, AgentServer, AgentSession, AgentStateChangedEvent, TurnHandlingOptions, UserStateChangedEvent, inference
+from livekit.agents import Agent, AgentServer, AgentSession, AgentStateChangedEvent, SpeechCreatedEvent, TurnHandlingOptions, UserStateChangedEvent, inference
 from livekit.agents.llm import LLM, ChatContext
 
 from .config import settings
@@ -32,6 +32,29 @@ class BookingVoiceAgent(Agent):
         # No LLM instance - we override llm_node entirely
         super().__init__(instructions="")
         self._backend = backend_client
+        # Set when the backend says this reply is the final goodbye (end_call=true)
+        self.end_call_requested = asyncio.Event()
+        self._last_reply_speech = None
+        self._end_call_speech = None
+
+    def note_reply_speech(self, speech_handle) -> None:
+        """Remember the speech handle of the reply being generated (from speech_created)."""
+        self._last_reply_speech = speech_handle
+
+    def take_end_call_speech(self):
+        """Return the goodbye's speech handle once and clear the end-call request."""
+        speech = self._end_call_speech
+        self._end_call_speech = None
+        self.end_call_requested.clear()
+        return speech
+
+    async def _backend_turn(self, user_text: str, session_id: str) -> tuple[str, bool]:
+        """Call the backend; returns (reply, end_call). Clients without chat_turn never end the call."""
+        chat_turn = getattr(self._backend, "chat_turn", None)
+        if chat_turn is None:
+            return await self._backend.chat(user_text, session_id), False
+        reply = await chat_turn(user_text, session_id)
+        return reply.text, bool(reply.end_call)
 
     async def llm_node(self, chat_ctx, tools, model_settings):
         """
@@ -54,7 +77,9 @@ class BookingVoiceAgent(Agent):
 
         # b) Start the backend call as an asyncio task
         session_id = getattr(self, "_session_id", "unknown")
-        task = asyncio.create_task(self._backend.chat(user_text, session_id))
+        task = asyncio.create_task(self._backend_turn(user_text, session_id))
+        # The speech this reply belongs to (speech_created fires before llm_node runs)
+        reply_speech = self._last_reply_speech
 
         # c) If the task isn't done after FILLER_AFTER_SECONDS, yield FILLER_TEXT once
         filler_yielded = False
@@ -74,15 +99,20 @@ class BookingVoiceAgent(Agent):
                 await task
 
             # d) Task is done, get result and yield speakable reply
-            reply = task.result()
-            
+            reply, end_call = task.result()
+
             # Post-process: limit slots in response to max 3 for voice
             reply = self._limit_slots_in_response(reply)
-            
+
             speakable = speakable_for_tts(reply)
             if not speakable:
                 yield ERROR_TEXT
             else:
+                if end_call:
+                    # The entrypoint hangs up only after this reply has fully played out
+                    logger.info("Backend asked to end the call after this reply")
+                    self._end_call_speech = reply_speech
+                    self.end_call_requested.set()
                 yield speakable
 
         except asyncio.CancelledError:
@@ -135,6 +165,44 @@ class _StubLLM(LLM):
         raise AssertionError("StubLLM should never be called - llm_node is overridden")
     async def __aenter__(self): return self
     async def __aexit__(self, *args): pass
+
+
+async def hang_up_after_goodbye(
+    session,
+    speech,
+    session_closed: asyncio.Event,
+    disconnect,
+    delete_room=None,
+    close_timeout: float = 5.0,
+    delete_timeout: float = 10.0,
+) -> bool:
+    """
+    End the call once the goodbye has completely played out.
+
+    Waits for the goodbye speech to finish playing, then closes the session
+    (drain=True, so nothing still queued is cut off), waits for the close,
+    deletes the room so the call ends for the caller too, and disconnects.
+    A delete_room failure is only logged. If the caller interrupted the
+    goodbye, nothing is closed or deleted and False is returned: the call
+    continues with what they said.
+    """
+    if speech is not None:
+        await speech.wait_for_playout()
+        if speech.interrupted:
+            logger.info("Goodbye was interrupted by the caller; keeping the call open")
+            return False
+    session.shutdown(drain=True)
+    try:
+        await asyncio.wait_for(session_closed.wait(), timeout=close_timeout)
+    except TimeoutError:
+        logger.warning("Session did not close within %.1fs; disconnecting anyway", close_timeout)
+    if delete_room is not None:
+        try:
+            await asyncio.wait_for(delete_room(), timeout=delete_timeout)
+        except Exception as exc:  # noqa: BLE001 - the worker must still shut down cleanly
+            logger.warning("delete_room failed after goodbye: %s", type(exc).__name__)
+    disconnect()
+    return True
 
 
 server = AgentServer()
@@ -201,6 +269,11 @@ async def entrypoint(ctx: agents.JobContext):
             unanswered_nudges = 0
             last_agent_finished_at = None
 
+    @session.on("speech_created")
+    def _on_speech_created(event: SpeechCreatedEvent) -> None:
+        if event.source == "generate_reply":
+            agent.note_reply_speech(event.speech_handle)
+
     @session.on("close")
     def _on_session_close(*_: object) -> None:
         logger.info("voice session closed room=%s", ctx.room.name)
@@ -222,6 +295,20 @@ async def entrypoint(ctx: agents.JobContext):
         last_agent_finished_at = time.monotonic()
 
     while not session_closed.is_set():
+        if agent.end_call_requested.is_set():
+            ended = await hang_up_after_goodbye(
+                session,
+                agent.take_end_call_speech(),
+                session_closed,
+                disconnect=lambda: ctx.shutdown(reason="call_completed"),
+                # Closes the room for everyone, so the caller's side hangs up too
+                delete_room=ctx.delete_room,
+            )
+            if ended:
+                logger.info("Call ended after booking goodbye room=%s", ctx.room.name)
+                break
+            continue
+
         decision = IdlePolicy.decide(
             now=time.monotonic(),
             call_started_at=call_started_at,

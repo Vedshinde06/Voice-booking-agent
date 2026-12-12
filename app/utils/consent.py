@@ -66,3 +66,56 @@ def is_affirmation(text: str) -> bool:
 
     allowed = affirm | filler
     return all(word in allowed for word in words)
+
+
+def is_closing_reply(text: str) -> bool:
+    """
+    Check if the caller's message only declines further help, thanks, or says goodbye.
+
+    Used after "Is there anything else?" — e.g. "no", "no thanks", "that's all",
+    "thank you", "bye". Uses the same normalization as is_affirmation.
+
+    Returns True only when a closing word/phrase is present and every word is in
+    the closing or filler set. Anything else ("no, actually book another",
+    "yes", "can I change the time") returns False, so the conversation continues.
+    """
+    if not text or not text.strip():
+        return False
+
+    normalized = text.lower()
+    normalized = normalized.replace("'", "").replace("’", "")
+    normalized = re.sub(r"[^\w\s]", " ", normalized)
+    normalized = re.sub(r"\s+", " ", normalized).strip()
+
+    if not normalized:
+        return False
+
+    words = normalized.split()
+    if len(words) > 10:
+        return False
+
+    closing_words = {
+        "no", "nope", "nah", "thanks", "thank", "thankyou", "bye", "goodbye",
+        "byebye", "nothing", "cheers",
+    }
+    closing_phrases = (
+        "thats all", "thats it", "im good", "im fine", "im done", "all good",
+        "all set", "were done", "were good",
+    )
+    filler = {
+        "you", "so", "much", "very", "that", "thats", "all", "it", "for", "now",
+        "im", "i", "am", "good", "fine", "ok", "okay", "great", "have", "a",
+        "nice", "day", "else", "everything", "will", "be", "please", "alright",
+        "oh", "and", "set", "really", "appreciate", "is", "done", "were", "we",
+        "today", "sir", "maam", "then", "awesome", "perfect", "lot", "take", "care",
+    }
+
+    padded = f" {normalized} "
+    has_closing = any(word in closing_words for word in words) or any(
+        f" {phrase} " in padded for phrase in closing_phrases
+    )
+    if not has_closing:
+        return False
+
+    allowed = closing_words | filler
+    return all(word in allowed for word in words)

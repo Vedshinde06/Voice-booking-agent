@@ -93,6 +93,14 @@ class BookingConversationState(BaseModel):
         default=None,
         description="Pending identity for voice readback: {name, phone, turn}"
     )
+    awaiting_anything_else: bool = Field(
+        default=False,
+        description="Voice: the last reply confirmed a booking and asked if the caller needs anything else"
+    )
+    end_call: bool = Field(
+        default=False,
+        description="Voice: this turn's reply is the final goodbye (reset every turn)"
+    )
 
     # LLM-related fields (Phase 2)
     pending_llm_call: bool = Field(

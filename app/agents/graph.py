@@ -27,8 +27,14 @@ from app.services.doctor_cache import (
     validate_doctor_name,
 )
 from app.tools.booking_tools import TOOLS
+from app.utils.consent import is_closing_reply
 
 logger = get_logger(__name__)
+
+# Voice: the one-sentence goodbye spoken before the worker ends the call.
+VOICE_GOODBYE_TEXT = "Thank you for calling, have a great day, goodbye!"
+# Voice: added after a booking confirmation if the model did not ask it.
+ANYTHING_ELSE_QUESTION = "Is there anything else I can help you with?"
 
 # Global variable to hold the compiled graph (initialized at startup)
 booking_graph: CompiledStateGraph | None = None
@@ -100,7 +106,65 @@ def _build_messages(
 
 
 async def chat_node(state: BookingConversationState) -> Command:
-    """Chat node: LLM with bound tools decides to call a tool or reply to user."""
+    """Chat node, plus the voice end-of-call rule around the LLM step.
+
+    Voice only: after a booking is confirmed the reply asks if the caller needs
+    anything else (awaiting_anything_else=True). On the next turn, a decline,
+    thanks or goodbye gets one short goodbye with end_call=True and the LLM is
+    not called. Any other message clears the flag and the turn runs normally.
+    """
+    if (
+        state.channel == "voice"
+        and state.awaiting_anything_else
+        and state.booking is None
+        and is_closing_reply(state.last_user_message)
+    ):
+        logger.info("voice call closing after booking: turn=%d", state.turn_count)
+        return Command(
+            goto=END,
+            update={
+                "messages": [AIMessage(content=VOICE_GOODBYE_TEXT)],
+                "awaiting_anything_else": False,
+                "end_call": True,
+            },
+        )
+
+    command = await _chat_node_llm(state)
+    if state.channel != "voice":
+        return command
+    return _apply_voice_anything_else(command, state)
+
+
+def _apply_voice_anything_else(command: Command, state: BookingConversationState) -> Command:
+    """Set or clear awaiting_anything_else on a voice chat_node result.
+
+    A text reply in the turn a booking was confirmed (state.booking is only set
+    in that turn) must ask if the caller needs anything else; if the model left
+    the question out, it is added. Any other result clears the flag.
+    """
+    update = dict(command.update or {})
+    messages = list(update.get("messages") or [])
+    last = messages[-1] if messages else None
+    is_text_reply = isinstance(last, AIMessage) and not last.tool_calls and bool(last.content)
+
+    if state.booking is not None and is_text_reply:
+        if isinstance(last.content, str) and "anything else" not in last.content.lower():
+            messages[-1] = AIMessage(
+                content=f"{last.content.rstrip()} {ANYTHING_ELSE_QUESTION}",
+                id=last.id,
+            )
+            update["messages"] = messages
+        update["awaiting_anything_else"] = True
+    elif state.booking is None and state.awaiting_anything_else:
+        update["awaiting_anything_else"] = False
+    else:
+        return command
+
+    return Command(goto=command.goto, update=update)
+
+
+async def _chat_node_llm(state: BookingConversationState) -> Command:
+    """LLM with bound tools decides to call a tool or reply to user."""
     logger.info(f"chat_node: turn={state.turn_count}, messages={len(state.messages)}")
 
     from app.services.llm.client import get_llm_client
