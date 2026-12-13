@@ -15,7 +15,7 @@ from unittest.mock import AsyncMock, patch
 
 import app.agents.graph as graph_module
 from app.agents.booking_agent import BookingAgent
-from app.agents.graph import _fixed_voice_reply, create_booking_graph
+from app.agents.graph import _fixed_reply_request, create_booking_graph
 from app.agents.state import BookingConversationState
 from tests.test_voice_identity_flow import FakeUsersAPI, PromptFollowingFakeLLM
 
@@ -214,7 +214,7 @@ def test_fixed_reply_only_for_a_single_register_user_call():
     two = one + [{"name": "list_providers", "args": {}, "id": "c2"}]
     other = [{"name": "list_providers", "args": {}, "id": "c1"}]
 
-    assert _fixed_voice_reply(_state_with(one, artifact)) == (READBACK, "readback")
-    assert _fixed_voice_reply(_state_with(two, artifact)) is None
-    assert _fixed_voice_reply(_state_with(other, artifact)) is None
-    assert _fixed_voice_reply(_state_with(one, None)) is None
+    assert _fixed_reply_request(_state_with(one, artifact)) == ("readback", READBACK)
+    assert _fixed_reply_request(_state_with(two, artifact)) is None
+    assert _fixed_reply_request(_state_with(other, artifact)) is None
+    assert _fixed_reply_request(_state_with(one, None)) is None

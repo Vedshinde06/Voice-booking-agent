@@ -44,6 +44,8 @@ IST = ZoneInfo("Asia/Kolkata")
 # ToolMessage.artifact keys: a reply the voice graph speaks as-is, without a model call.
 FIXED_REPLY_KEY = "fixed_reply"
 FIXED_REPLY_REASON_KEY = "fixed_reply_reason"
+# Reason with no text: the voice graph builds the reply from the doctor list.
+REGISTERED_DOCTOR_LIST_REASON = "registered_doctor_list"
 
 
 async def _fetch_providers() -> Optional[List[dict]]:
@@ -178,6 +180,8 @@ async def register_user(
     # - Already registered with this phone in this call: no readback again.
     # - Pending identity with the same values, confirmed on a later turn: register.
     # - Otherwise: store pending_identity and return READBACK_REQUIRED.
+    already_confirmed = False
+    confirmed_now = False
     if state.channel == "voice":
         already_confirmed = (
             state.user_id is not None
@@ -222,6 +226,15 @@ async def register_user(
                 }
             )
 
+    # Voice, registering right after the caller said yes to the readback: the
+    # voice graph speaks the "you're all set" + doctor list reply itself.
+    # Not for the already-registered-in-this-call path or the text channel.
+    registered_artifact = (
+        {FIXED_REPLY_REASON_KEY: REGISTERED_DOCTOR_LIST_REASON}
+        if state.channel == "voice" and confirmed_now and not already_confirmed
+        else None
+    )
+
     # Text channel, or voice with valid affirmation - proceed with registration
     try:
         async with get_http_client() as client:
@@ -237,6 +250,7 @@ async def register_user(
                             ToolMessage(
                                 content=f"Welcome back, {existing_name}! You're already registered.",
                                 tool_call_id=tool_call_id,
+                                artifact=registered_artifact,
                             )
                         ],
                         "user_id": user_id,
@@ -262,6 +276,7 @@ async def register_user(
                                 ToolMessage(
                                     content=f"Thanks, {name.strip()}! You're now registered.",
                                     tool_call_id=tool_call_id,
+                                    artifact=registered_artifact,
                                 )
                             ],
                             "user_id": user_id,

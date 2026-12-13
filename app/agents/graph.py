@@ -33,7 +33,12 @@ from app.services.provider_resolver import (
     ordered_providers,
     resolve_provider,
 )
-from app.tools.booking_tools import FIXED_REPLY_KEY, FIXED_REPLY_REASON_KEY, TOOLS
+from app.tools.booking_tools import (
+    FIXED_REPLY_KEY,
+    FIXED_REPLY_REASON_KEY,
+    REGISTERED_DOCTOR_LIST_REASON,
+    TOOLS,
+)
 from app.utils.consent import is_closing_reply
 from app.utils.phone import PHONE_LENGTH, extract_digits, normalize_phone, strip_prefix
 
@@ -144,7 +149,7 @@ async def chat_node(state: BookingConversationState) -> Command:
         )
 
     if state.channel == "voice":
-        fixed = _fixed_voice_reply(state)
+        fixed = await _fixed_voice_reply(state)
         if fixed is not None:
             reply, reason = fixed
             logger.info("fixed reply, model call skipped, reason=%s", reason)
@@ -157,12 +162,69 @@ async def chat_node(state: BookingConversationState) -> Command:
     return _apply_voice_anything_else(command, state)
 
 
-def _fixed_voice_reply(state: BookingConversationState) -> tuple[str, str] | None:
-    """The fixed reply a tool asked for this turn, as (text, reason), or None.
+async def _fixed_voice_reply(state: BookingConversationState) -> tuple[str, str] | None:
+    """The fixed reply for this voice step, as (text, reason), or None for the model.
+
+    - readback: the exact sentence register_user put in its artifact.
+    - registered_doctor_list: "you're all set" plus the doctor list, built from
+      ordered_providers(); None (model as today) if no doctors can be loaded.
+    The doctor-name guard is not run: the reply is built from the same list.
+    """
+    request = _fixed_reply_request(state)
+    if request is None:
+        return None
+    reason, text = request
+    if reason == REGISTERED_DOCTOR_LIST_REASON:
+        try:
+            doctors = await get_doctors()
+        except Exception as e:  # noqa: BLE001 - fall back to the model
+            logger.error("fixed reply skipped, doctors not loaded: %s", type(e).__name__)
+            return None
+        text = _registered_doctor_list_text(state.user_name, doctors)
+    if not text:
+        return None
+    return text, reason
+
+
+def _doctor_title(name: str) -> str:
+    """'Dr. Name', without doubling an honorific the stored name already has."""
+    name = (name or "").strip()
+    if re.match(r"(?i)^(dr\b|doctor\b)", name):
+        return name
+    return f"Dr. {name}"
+
+
+def _registered_doctor_list_text(user_name: str | None, doctors) -> str | None:
+    """'Great, you're all set, <first>! Which doctor would you like to see: <list>?'
+
+    The list is ordered_providers(), each 'Dr. Name for Specialty', joined with
+    commas and 'or' before the last. None when there are no doctors.
+    """
+    ordered = ordered_providers(doctors or [])
+    parts = [
+        f"{_doctor_title(_provider_attr(d, 'name'))} for {_provider_attr(d, 'specialization')}"
+        for d in ordered
+    ]
+    if not parts:
+        return None
+    listed = parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} or {parts[-1]}"
+    first_name = (user_name or "").strip().split(" ")[0] if (user_name or "").strip() else ""
+    greeting = f"Great, you're all set, {first_name}!" if first_name else "Great, you're all set!"
+    return f"{greeting} Which doctor would you like to see: {listed}?"
+
+
+def _provider_attr(provider, key: str) -> str:
+    if isinstance(provider, dict):
+        return str(provider.get(key) or "")
+    return str(getattr(provider, key, "") or "")
+
+
+def _fixed_reply_request(state: BookingConversationState) -> tuple[str, str | None] | None:
+    """(reason, text or None) from this step's tool artifact, or None.
 
     Only when the latest model step made exactly one register_user call and its
-    ToolMessage carries a fixed reply in its artifact (the voice readback).
-    Anything else goes to the model as before.
+    ToolMessage carries a fixed-reply reason in its artifact. Anything else
+    (errors, other tools, several calls) goes to the model as before.
     """
     messages = list(state.messages)
     if not messages or not isinstance(messages[-1], ToolMessage):
@@ -176,10 +238,13 @@ def _fixed_voice_reply(state: BookingConversationState) -> tuple[str, str] | Non
     if tool_calls[0].get("id") != last_tool.tool_call_id:
         return None
     artifact = last_tool.artifact if isinstance(last_tool.artifact, dict) else {}
+    reason = artifact.get(FIXED_REPLY_REASON_KEY)
+    if reason == REGISTERED_DOCTOR_LIST_REASON:
+        return reason, None
     reply = artifact.get(FIXED_REPLY_KEY)
     if not isinstance(reply, str) or not reply:
         return None
-    return reply, str(artifact.get(FIXED_REPLY_REASON_KEY) or "unknown")
+    return str(reason or "unknown"), reply
 
 
 def _apply_voice_anything_else(command: Command, state: BookingConversationState) -> Command:
