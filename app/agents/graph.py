@@ -9,6 +9,8 @@ The ToolNode applies Command state updates returned by the tools.
 Tool-call loops are capped at 6 per user turn; if exceeded, the turn ends with an
 apology message.
 """
+import re
+
 from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
@@ -33,6 +35,7 @@ from app.services.provider_resolver import (
 )
 from app.tools.booking_tools import TOOLS
 from app.utils.consent import is_closing_reply
+from app.utils.phone import PHONE_LENGTH, extract_digits, normalize_phone, strip_prefix
 
 logger = get_logger(__name__)
 
@@ -51,6 +54,7 @@ def _build_messages(
     state: BookingConversationState,
     doctor_block: str = "",
     choice_line: str = "",
+    phone_line: str = "",
 ) -> list[SystemMessage | AIMessage | ToolMessage]:
     """Build the message list: system prompt + trimmed conversation history.
 
@@ -65,6 +69,8 @@ def _build_messages(
         system_prompt += "\n\n" + doctor_block
     if choice_line:
         system_prompt += "\n\n" + choice_line
+    if phone_line:
+        system_prompt += "\n\n" + phone_line
     messages: list = [SystemMessage(content=system_prompt)]
 
     # Take the last 12 messages from history, but ensure we don't split a
@@ -230,7 +236,8 @@ async def _chat_node_llm(state: BookingConversationState) -> Command:
 
     # Doctor choice: resolved in code on the turn's first LLM step, kept for
     # the rest of the turn (later steps run after tools may set provider_id).
-    if any(isinstance(m, AIMessage) for m in state.messages[last_user_idx + 1:]):
+    first_step = not any(isinstance(m, AIMessage) for m in state.messages[last_user_idx + 1:])
+    if not first_step:
         resolved_id = state.resolved_provider_id
     else:
         resolved_id = _resolve_doctor_choice(state, doctors)
@@ -238,7 +245,19 @@ async def _chat_node_llm(state: BookingConversationState) -> Command:
     resolved = next((d for d in ordered if d.id == resolved_id), None)
     choice_line = describe_choice(resolved) if resolved is not None else ""
 
-    messages = _build_messages(state, doctor_block, choice_line)
+    # Voice identity step: phone digits are extracted in code on the turn's
+    # first LLM step and kept in state for the rest of the turn.
+    phone_update: dict = {}
+    phone_line = ""
+    if _at_phone_step(state):
+        phone_update = _resolve_phone(state) if first_step else {
+            "phone_digit_buffer": state.phone_digit_buffer,
+            "extracted_phone": state.extracted_phone,
+            "phone_digits_heard": state.phone_digits_heard,
+        }
+        phone_line = _phone_line(phone_update)
+
+    messages = _build_messages(state, doctor_block, choice_line, phone_line)
 
     try:
         response = await llm_client.ainvoke_with_tools(messages)
@@ -270,6 +289,13 @@ async def _chat_node_llm(state: BookingConversationState) -> Command:
     if resolved is not None:
         response = _enforce_resolved_provider(response, resolved.id)
 
+    if phone_update:
+        response = _enforce_code_phone(
+            response,
+            phone_update["extracted_phone"],
+            phone_update["phone_digits_heard"],
+        )
+
     # Validate response for invalid doctor names
     validated_response = await _validate_and_fix_response(response, state)
 
@@ -278,8 +304,130 @@ async def _chat_node_llm(state: BookingConversationState) -> Command:
         update={
             "messages": [validated_response],
             "resolved_provider_id": resolved.id if resolved is not None else None,
+            **phone_update,
         },
     )
+
+
+# --- Voice phone extraction ---------------------------------------------------
+
+# Words that mean the caller is saying the readback is wrong.
+_REJECTION_WORDS = {"no", "nope", "nah", "wrong", "incorrect", "not", "isnt", "nahi"}
+# Words that mean the phone number (not just the name) is the wrong part.
+_NUMBER_WORDS = {"number", "phone", "mobile", "digit", "digits"}
+
+
+def _at_phone_step(state: BookingConversationState) -> bool:
+    """The voice identity step: caller not registered yet."""
+    return state.channel == "voice" and state.user_id is None
+
+
+def _words(text: str) -> set[str]:
+    lowered = (text or "").lower().replace("'", "").replace("’", "")
+    return set(re.findall(r"[a-z]+", lowered))
+
+
+def _resolve_phone(state: BookingConversationState) -> dict:
+    """Extract the caller's phone digits from the latest message, in code.
+
+    - A readback rejection clears the buffer; if it is about the number (or
+      carries digits) the old extracted phone is dropped too, so a new number
+      fully replaces it. A name-only correction keeps the extracted phone.
+    - A message that alone holds a full 10-digit number replaces the buffer.
+      Otherwise its digits are joined to the buffer (a number in chunks).
+    - Exactly 10 -> extracted_phone. Fewer -> kept in the buffer, no phone.
+      More -> buffer cleared, no phone. Digits are never padded or cut.
+    """
+    message = state.last_user_message or ""
+    words = _words(message)
+    buffer = state.phone_digit_buffer or ""
+    phone = state.extracted_phone
+    digits = extract_digits(message)
+
+    if state.pending_identity is not None and words & _REJECTION_WORDS:
+        buffer = ""
+        if digits or words & _NUMBER_WORDS:
+            phone = None
+
+    if digits:
+        alone, _ = normalize_phone(digits)
+        joined = alone if alone else strip_prefix(buffer + digits)
+        phone, heard = normalize_phone(joined)
+        if phone is not None:
+            buffer = phone
+        elif heard > PHONE_LENGTH:
+            buffer = ""
+        else:
+            buffer = joined
+    else:
+        heard = len(phone) if phone else len(buffer)
+
+    if phone is None and heard:
+        logger.info("phone extraction: heard %d digits, no 10-digit number", heard)
+    elif phone is not None and digits:
+        logger.info("phone extraction: 10-digit number extracted in code")
+    return {
+        "phone_digit_buffer": buffer,
+        "extracted_phone": phone,
+        "phone_digits_heard": heard,
+    }
+
+
+def _phone_line(phone_update: dict) -> str:
+    """The one context line for this turn's phone extraction result."""
+    phone = phone_update.get("extracted_phone")
+    if phone:
+        return f"Caller's phone, extracted by code: {phone}."
+    heard = phone_update.get("phone_digits_heard") or 0
+    if heard:
+        return f"Heard {heard} digits. Ask the caller to say the full 10-digit number again."
+    return ""
+
+
+def _ask_again_text(heard: int) -> str:
+    if heard:
+        return (
+            f"Sorry, I heard {heard} digits. "
+            "Could you please say your full 10-digit phone number again?"
+        )
+    return "Sorry, I didn't catch your phone number. Could you please say your full 10-digit phone number?"
+
+
+def _enforce_code_phone(response: AIMessage, phone: str | None, heard: int) -> AIMessage:
+    """Make register_user use the phone extracted in code, or not run at all.
+
+    With a 10-digit extracted phone, a register_user call with any other phone
+    is rewritten to it. Without one, register_user is dropped and the caller
+    is asked for the full number again; no digit is ever guessed or padded.
+    """
+    tool_calls = list(getattr(response, "tool_calls", None) or [])
+    if not any(tc.get("name") == "register_user" for tc in tool_calls):
+        return response
+
+    if phone is None:
+        logger.warning("register_user blocked: heard %d digits, no 10-digit number", heard)
+        kept = [tc for tc in tool_calls if tc.get("name") != "register_user"]
+        if kept:
+            return response.model_copy(update={"tool_calls": kept})
+        return AIMessage(content=_ask_again_text(heard), id=response.id)
+
+    changed = False
+    for i, tc in enumerate(tool_calls):
+        if tc.get("name") != "register_user":
+            continue
+        args = dict(tc.get("args") or {})
+        if re.sub(r"\D", "", str(args.get("phone") or "")) == phone:
+            continue
+        logger.warning(
+            "register_user phone corrected to the code-extracted number: model_digits=%d",
+            len(re.sub(r"\D", "", str(args.get("phone") or ""))),
+        )
+        args["phone"] = phone
+        tool_calls[i] = {**tc, "args": args}
+        changed = True
+    if not changed:
+        return response
+    return response.model_copy(update={"tool_calls": tool_calls})
 
 
 def _at_doctor_choice(state: BookingConversationState) -> bool:

@@ -105,6 +105,18 @@ class BookingConversationState(BaseModel):
         default=False,
         description="Voice: this turn's reply is the final goodbye (reset every turn)"
     )
+    phone_digit_buffer: str = Field(
+        default="",
+        description="Voice identity step: phone digits heard so far, joined across turns (never logged)"
+    )
+    extracted_phone: Optional[str] = Field(
+        default=None,
+        description="Voice identity step: the 10-digit phone extracted by code (never logged)"
+    )
+    phone_digits_heard: int = Field(
+        default=0,
+        description="Voice identity step: digit count heard this turn (set on the turn's first LLM step)"
+    )
 
     # LLM-related fields (Phase 2)
     pending_llm_call: bool = Field(

@@ -228,6 +228,8 @@ async def register_user(
                         "user_name": existing_name,
                         "user_phone": cleaned_phone,
                         "pending_identity": None,
+                        "phone_digit_buffer": "",
+                        "extracted_phone": None,
                     }
                 )
 
@@ -251,6 +253,8 @@ async def register_user(
                             "user_name": name.strip(),
                             "user_phone": cleaned_phone,
                             "pending_identity": None,
+                            "phone_digit_buffer": "",
+                            "extracted_phone": None,
                         }
                     )
                 else:
