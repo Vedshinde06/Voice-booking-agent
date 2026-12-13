@@ -33,7 +33,7 @@ from app.services.provider_resolver import (
     ordered_providers,
     resolve_provider,
 )
-from app.tools.booking_tools import TOOLS
+from app.tools.booking_tools import FIXED_REPLY_KEY, FIXED_REPLY_REASON_KEY, TOOLS
 from app.utils.consent import is_closing_reply
 from app.utils.phone import PHONE_LENGTH, extract_digits, normalize_phone, strip_prefix
 
@@ -143,10 +143,43 @@ async def chat_node(state: BookingConversationState) -> Command:
             },
         )
 
+    if state.channel == "voice":
+        fixed = _fixed_voice_reply(state)
+        if fixed is not None:
+            reply, reason = fixed
+            logger.info("fixed reply, model call skipped, reason=%s", reason)
+            command = Command(goto=END, update={"messages": [AIMessage(content=reply)]})
+            return _apply_voice_anything_else(command, state)
+
     command = await _chat_node_llm(state)
     if state.channel != "voice":
         return command
     return _apply_voice_anything_else(command, state)
+
+
+def _fixed_voice_reply(state: BookingConversationState) -> tuple[str, str] | None:
+    """The fixed reply a tool asked for this turn, as (text, reason), or None.
+
+    Only when the latest model step made exactly one register_user call and its
+    ToolMessage carries a fixed reply in its artifact (the voice readback).
+    Anything else goes to the model as before.
+    """
+    messages = list(state.messages)
+    if not messages or not isinstance(messages[-1], ToolMessage):
+        return None
+    last_tool = messages[-1]
+    # The model step that made this tool call: the nearest AIMessage before it.
+    caller = next((m for m in reversed(messages[:-1]) if isinstance(m, AIMessage)), None)
+    tool_calls = list(getattr(caller, "tool_calls", None) or [])
+    if len(tool_calls) != 1 or tool_calls[0].get("name") != "register_user":
+        return None
+    if tool_calls[0].get("id") != last_tool.tool_call_id:
+        return None
+    artifact = last_tool.artifact if isinstance(last_tool.artifact, dict) else {}
+    reply = artifact.get(FIXED_REPLY_KEY)
+    if not isinstance(reply, str) or not reply:
+        return None
+    return reply, str(artifact.get(FIXED_REPLY_REASON_KEY) or "unknown")
 
 
 def _apply_voice_anything_else(command: Command, state: BookingConversationState) -> Command:

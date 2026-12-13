@@ -41,6 +41,10 @@ logger = get_logger(__name__)
 
 IST = ZoneInfo("Asia/Kolkata")
 
+# ToolMessage.artifact keys: a reply the voice graph speaks as-is, without a model call.
+FIXED_REPLY_KEY = "fixed_reply"
+FIXED_REPLY_REASON_KEY = "fixed_reply_reason"
+
 
 async def _fetch_providers() -> Optional[List[dict]]:
     """Fetch all active providers with their first service, ordered by id."""
@@ -108,12 +112,17 @@ def _format_phone_for_readback(phone: str) -> str:
     return digits
 
 
-def _readback_instruction(name: str, phone: str) -> str:
-    """Tool result asking the model to read the identity back exactly once."""
-    sentence = (
+def _readback_sentence(name: str, phone: str) -> str:
+    """The exact readback the caller hears (phone grouped 3-3-4)."""
+    return (
         f"Let me confirm: your name is {name.strip()} and your phone number is "
         f"{_format_phone_for_readback(phone)}. Is that correct?"
     )
+
+
+def _readback_instruction(name: str, phone: str) -> str:
+    """Tool result asking the model to read the identity back exactly once."""
+    sentence = _readback_sentence(name, phone)
     return (
         f'READBACK_REQUIRED: Say exactly: "{sentence}" Then wait for the caller. '
         "If they say yes, call register_user again with the same name and phone. "
@@ -201,6 +210,12 @@ async def register_user(
                         ToolMessage(
                             content=_readback_instruction(name, phone),
                             tool_call_id=tool_call_id,
+                            # Not sent to the model: the voice graph speaks this
+                            # sentence itself and skips the second model call.
+                            artifact={
+                                FIXED_REPLY_KEY: _readback_sentence(name, phone),
+                                FIXED_REPLY_REASON_KEY: "readback",
+                            },
                         )
                     ],
                     "pending_identity": new_pending,
