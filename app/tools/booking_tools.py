@@ -481,6 +481,7 @@ async def check_availability(
                     "date": parsed_date,
                     "offered_slots": [],
                     "selected_slot": None,
+                    "new_booking_started": True,
                 }
             )
 
@@ -530,6 +531,7 @@ async def check_availability(
                 "offered_slots": offered_slots,
                 "availability": availability,
                 "selected_slot": None,
+                "new_booking_started": True,
             }
         )
 
@@ -639,6 +641,7 @@ async def propose_booking(
             ],
             "selected_slot": selected_slot,
             "proposed_at_turn": state.turn_count,
+            "new_booking_started": True,
         }
     )
 
@@ -789,6 +792,8 @@ async def confirm_booking(
                 "booking": enriched_booking.model_dump(),
                 # Persists for the rest of the call/chat (booking is cleared each turn)
                 "booked_this_call": True,
+                # Voice: until a new booking flow starts, a bare closing reply ends the call
+                "new_booking_started": False,
                 # Voice: kept for the rest of the call (booking itself is cleared each
                 # turn) so a confirmation the caller never heard can be restated.
                 **(

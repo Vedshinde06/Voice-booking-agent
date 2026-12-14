@@ -45,7 +45,12 @@ from app.tools.booking_tools import (
     TOOLS,
 )
 from app.utils.spoken import mentions_time, speak_hhmm, spoken_day
-from app.utils.consent import is_bare_affirmation, is_closing_reply, is_modify_request
+from app.utils.consent import (
+    is_bare_affirmation,
+    is_closing_reply,
+    is_modify_request,
+    mentions_booking,
+)
 from app.utils.phone import PHONE_LENGTH, extract_digits, normalize_phone, strip_prefix
 
 logger = get_logger(__name__)
@@ -156,11 +161,18 @@ async def chat_node(state: BookingConversationState) -> Command:
     anything else (awaiting_anything_else=True). On the next turn, a decline,
     thanks or goodbye gets one short goodbye with end_call=True and the LLM is
     not called. Any other message clears the flag and the turn runs normally.
+
+    The goodbye also applies after a booking confirmed on this call until a new
+    booking flow starts (new_booking_started), even if a non-closing message such
+    as "Hello?" came in between and cleared awaiting_anything_else.
     """
     if (
         state.channel == "voice"
-        and state.awaiting_anything_else
         and state.booking is None
+        and (
+            state.awaiting_anything_else
+            or (state.booked_this_call and not state.new_booking_started)
+        )
         and is_closing_reply(state.last_user_message)
     ):
         logger.info("voice call closing after booking: turn=%d", state.turn_count)
@@ -446,11 +458,28 @@ def _apply_voice_anything_else(command: Command, state: BookingConversationState
     A text reply in the turn a booking was confirmed (state.booking is only set
     in that turn) must ask if the caller needs anything else; if the model left
     the question out, it is added. Any other result clears the flag.
+
+    After a booking on this call, a caller message about booking or a doctor, or a
+    "yes" to the no-modify "book another?" question, marks a new booking as started.
     """
     update = dict(command.update or {})
     messages = list(update.get("messages") or [])
     last = messages[-1] if messages else None
     is_text_reply = isinstance(last, AIMessage) and not last.tool_calls and bool(last.content)
+
+    if (
+        state.booked_this_call
+        and state.booking is None
+        and not state.new_booking_started
+        and (
+            mentions_booking(state.last_user_message)
+            or (
+                is_bare_affirmation(state.last_user_message)
+                and _last_ai_text(state) == NO_MODIFY_TEXT
+            )
+        )
+    ):
+        update["new_booking_started"] = True
 
     if state.booking is not None and is_text_reply:
         if isinstance(last.content, str) and "anything else" not in last.content.lower():
@@ -462,7 +491,7 @@ def _apply_voice_anything_else(command: Command, state: BookingConversationState
         update["awaiting_anything_else"] = True
     elif state.booking is None and state.awaiting_anything_else:
         update["awaiting_anything_else"] = False
-    else:
+    elif "new_booking_started" not in update:
         return command
 
     return Command(goto=command.goto, update=update)

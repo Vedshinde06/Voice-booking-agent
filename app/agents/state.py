@@ -120,6 +120,15 @@ class BookingConversationState(BaseModel):
             "the per-turn booking field is cleared every turn."
         ),
     )
+    new_booking_started: bool = Field(
+        default=False,
+        description=(
+            "A booking flow (availability check, proposal, or the caller asking about a "
+            "booking/doctor) has started since the last confirmed booking. Cleared when a "
+            "booking is confirmed. Voice: while False after a booking, a bare closing "
+            "reply ends the call."
+        ),
+    )
     booking_summary: Optional[dict] = Field(
         default=None,
         description=(

@@ -247,6 +247,27 @@ def build_stt(cfg):
     )
 
 
+async def _wake_then_warmup(backend_client) -> None:
+    """Wake the backend host, then ask it to warm the model. Never raises."""
+    try:
+        await backend_client.wake()
+        await backend_client.warmup()
+    except Exception:  # noqa: BLE001 - background start-up help only
+        pass
+
+
+# Background start-up tasks, referenced so they are not garbage-collected mid-flight
+_background_tasks: set[asyncio.Task] = set()
+
+
+def start_backend_warmup(backend_client) -> asyncio.Task:
+    """Start wake + warmup fire-and-forget; returns at once and never blocks the call."""
+    task = asyncio.create_task(_wake_then_warmup(backend_client))
+    _background_tasks.add(task)
+    task.add_done_callback(_background_tasks.discard)
+    return task
+
+
 server = AgentServer()
 
 
@@ -329,7 +350,8 @@ async def entrypoint(ctx: agents.JobContext):
 
     try:
         await session.start(agent=agent, room=ctx.room)
-        asyncio.create_task(backend_client.wake())
+        # Wake the host, then warm the model, so it is ready by the caller's first sentence
+        start_backend_warmup(backend_client)
         logger.info("voice session started room=%s", ctx.room.name)
         logger.info(stt_startup_line(settings))
     except BaseException as exc:

@@ -126,6 +126,32 @@ def is_modify_request(text: str) -> bool:
     )
 
 
+# Words that show the caller is (re)entering a booking flow.
+_BOOKING_FLOW_WORDS = {
+    "book", "booking", "appointment", "appointments", "slot", "slots", "doctor", "dr",
+}
+
+
+def mentions_booking(text: str) -> bool:
+    """True if the caller's message is about booking or a doctor.
+
+    Same normalization as is_modify_request. Used to mark that a new booking flow
+    has started after a confirmed booking; a false positive only means a later
+    bare "no" goes to the model instead of ending the call.
+    """
+    if not text or not text.strip():
+        return False
+    normalized = text.lower().replace("'", "").replace("’", "")
+    normalized = re.sub(r"[^\w\s]", " ", normalized)
+    normalized = re.sub(r"\s+", " ", normalized).strip()
+    if not normalized:
+        return False
+    padded = f" {normalized} "
+    if any(f" {phrase} " in padded for phrase in _NEW_BOOKING_PHRASES):
+        return True
+    return any(w in _BOOKING_FLOW_WORDS for w in normalized.split())
+
+
 def is_closing_reply(text: str) -> bool:
     """
     Check if the caller's message only declines further help, thanks, or says goodbye.

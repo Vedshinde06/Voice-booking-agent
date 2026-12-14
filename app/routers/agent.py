@@ -5,7 +5,7 @@ import re
 import traceback
 import secrets
 from typing import Literal, Optional
-from fastapi import APIRouter, Depends, HTTPException, Request, status, Header
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status, Header
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
@@ -14,6 +14,7 @@ from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.rate_limiter import get_rate_limiter, get_client_ip
 from app.observability.logging_config import get_logger
+from app.services.llm import warmup
 from app.services.usage import consume
 from app.utils.fingerprint import fingerprint
 from app.schemas.booking import BookingEnriched
@@ -75,6 +76,22 @@ class VoiceChatResponse(ChatResponse):
     end_call: bool = Field(default=False, description="Voice only: end the call after speaking this reply")
 
 
+def _require_voice_internal_key(settings, x_internal_key: Optional[str]) -> None:
+    """Production only: the voice worker must send the right X-Internal-Key, else 401."""
+    if settings.environment != "production":
+        return
+    if not x_internal_key or not secrets.compare_digest(x_internal_key, settings.internal_api_key):
+        logger.warning(
+            "voice key rejected: provided %s expected %s",
+            fingerprint(x_internal_key),
+            fingerprint(settings.internal_api_key),
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing internal API key",
+        )
+
+
 def _retry_after_seconds() -> int:
     """Calculate seconds until midnight IST (next day reset)."""
     from datetime import datetime, timedelta
@@ -119,17 +136,8 @@ async def chat_with_agent(
     is_prod = settings.environment == "production"
 
     # --- Voice channel requires X-Internal-Key in production ---
-    if is_prod and request.channel == "voice":
-        if not x_internal_key or not secrets.compare_digest(x_internal_key, settings.internal_api_key):
-            logger.warning(
-                "voice key rejected: provided %s expected %s",
-                fingerprint(x_internal_key),
-                fingerprint(settings.internal_api_key),
-            )
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid or missing internal API key",
-            )
+    if request.channel == "voice":
+        _require_voice_internal_key(settings, x_internal_key)
 
     # --- Per-IP rate limit (text channel only) ---
     if is_prod and request.channel == "text":
@@ -229,6 +237,28 @@ async def chat_with_agent(
 
         logger.error("Agent chat failed: session_id=%s..., error=%s", request.session_id[:8], e)
         raise HTTPException(status_code=500, detail=f"Internal error: {str(e)}")
+
+
+@router.post(
+    "/warmup",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Warm the chat model at the start of a voice call",
+)
+async def warmup_model(
+    background_tasks: BackgroundTasks,
+    x_internal_key: Optional[str] = Header(default=None, alias="X-Internal-Key"),
+) -> dict:
+    """
+    Voice worker only, same internal-key auth as voice /agent/chat.
+
+    Returns 202 at once; one tiny model request runs in the background, at most
+    once per WARMUP_COOLDOWN_SECONDS for the whole process. No session state, no
+    turn lock, no usage counters.
+    """
+    _require_voice_internal_key(get_settings(), x_internal_key)
+    if warmup.claim_warmup_slot():
+        background_tasks.add_task(warmup.run_warmup)
+    return {"status": "accepted"}
 
 
 @router.delete(

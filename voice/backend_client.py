@@ -16,6 +16,8 @@ logger = logging.getLogger(__name__)
 BUSY_TEXT = "Sorry, I'm a little busy right now. Could you say that again in a moment?"
 ERROR_TEXT = "Sorry, something went wrong on my side. Could you say that again?"
 LIMIT_TEXT = "Sorry, the demo has reached its daily limit. Please try again tomorrow."
+# The backend answers /agent/warmup with 202 at once; anything slower is not worth waiting for
+WARMUP_TIMEOUT_SECONDS = 5.0
 
 
 @dataclass
@@ -58,6 +60,20 @@ class BackendClient:
             resp = await self._client.get(url, timeout=90.0)
             latency_ms = (time.monotonic() - start) * 1000
             logger.info("wake: status=%d latency_ms=%.0f", resp.status_code, latency_ms)
+        except Exception:
+            pass
+
+    async def warmup(self, timeout: float = WARMUP_TIMEOUT_SECONDS) -> None:
+        """POST /agent/warmup (backend warms the model in the background). Never raises.
+
+        Logs only the status and latency; failures log nothing.
+        """
+        url = f"{self.base_url.rstrip('/')}/agent/warmup"
+        start = time.monotonic()
+        try:
+            resp = await self._client.post(url, timeout=timeout)
+            latency_ms = (time.monotonic() - start) * 1000
+            logger.info("warmup request: status=%d latency_ms=%.0f", resp.status_code, latency_ms)
         except Exception:
             pass
 
