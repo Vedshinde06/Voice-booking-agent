@@ -6,7 +6,7 @@ import time
 from typing import AsyncIterable
 
 from livekit import agents
-from livekit.agents import Agent, AgentServer, AgentSession, AgentStateChangedEvent, SpeechCreatedEvent, TurnHandlingOptions, UserStateChangedEvent, inference
+from livekit.agents import Agent, AgentServer, AgentSession, AgentStateChangedEvent, ConversationItemAddedEvent, FlushSentinel, SpeechCreatedEvent, TurnHandlingOptions, UserStateChangedEvent, inference
 from livekit.agents.llm import LLM, ChatContext
 
 from .config import settings
@@ -95,6 +95,9 @@ class BookingVoiceAgent(Agent):
                 # Task not done yet - yield filler
                 filler_yielded = True
                 yield FILLER_TEXT
+                # End the filler's speech segment so TTS speaks it now; otherwise the
+                # sentence tokenizer holds a lone short sentence until the reply arrives
+                yield FlushSentinel()
                 # Wait for the task to complete
                 await task
 
@@ -205,6 +208,45 @@ async def hang_up_after_goodbye(
     return True
 
 
+def stt_startup_line(cfg) -> str:
+    """One-line STT summary for the session-start log (key names only)."""
+    return "stt model=%s language=%s extra_kwargs_keys=%s" % (
+        cfg.stt_model,
+        cfg.stt_language,
+        sorted(cfg.stt_extra_kwargs),
+    )
+
+
+def user_turn_metrics_line(item) -> str | None:
+    """Per-turn latency line for a user ChatMessage; never includes the transcript text.
+
+    Reads ChatMessage.metrics, which the framework fills from end-of-turn detection
+    before it emits conversation_item_added. Returns None for non-user items.
+    """
+    if getattr(item, "role", None) != "user":
+        return None
+    metrics = getattr(item, "metrics", None) or {}
+
+    def _fmt(value) -> str:
+        return f"{value:.2f}" if isinstance(value, (int, float)) else "n/a"
+
+    text = getattr(item, "text_content", None) or ""
+    return "user turn transcription_delay=%s end_of_turn_delay=%s transcript_chars=%d" % (
+        _fmt(metrics.get("transcription_delay")),
+        _fmt(metrics.get("end_of_turn_delay")),
+        len(text),
+    )
+
+
+def build_stt(cfg):
+    """Build the inference STT from config, forwarding the allow-listed extra kwargs."""
+    return inference.STT(
+        model=cfg.stt_model,
+        language=cfg.stt_language,
+        extra_kwargs=dict(cfg.stt_extra_kwargs),
+    )
+
+
 server = AgentServer()
 
 
@@ -227,7 +269,7 @@ async def entrypoint(ctx: agents.JobContext):
     backend_client = build_backend_client(settings)
 
     session = AgentSession(
-        stt=inference.STT(model=settings.stt_model, language=settings.stt_language),
+        stt=build_stt(settings),
         tts=inference.TTS(model=settings.tts_model, voice=settings.tts_voice),
         llm=_StubLLM(),
         user_away_timeout=settings.user_away_timeout,
@@ -274,6 +316,12 @@ async def entrypoint(ctx: agents.JobContext):
         if event.source == "generate_reply":
             agent.note_reply_speech(event.speech_handle)
 
+    @session.on("conversation_item_added")
+    def _on_conversation_item_added(event: ConversationItemAddedEvent) -> None:
+        line = user_turn_metrics_line(event.item)
+        if line is not None:
+            logger.info(line)
+
     @session.on("close")
     def _on_session_close(*_: object) -> None:
         logger.info("voice session closed room=%s", ctx.room.name)
@@ -283,6 +331,7 @@ async def entrypoint(ctx: agents.JobContext):
         await session.start(agent=agent, room=ctx.room)
         asyncio.create_task(backend_client.wake())
         logger.info("voice session started room=%s", ctx.room.name)
+        logger.info(stt_startup_line(settings))
     except BaseException as exc:
         logger.exception("Session start failed")
         raise

@@ -6,6 +6,8 @@ import sys
 sys.path.insert(0, 'F:\\Projects\\Booking_agent')
 from unittest.mock import AsyncMock, MagicMock
 
+from livekit.agents import FlushSentinel
+
 from voice.speech_text import speakable_for_tts
 from voice.agent import BookingVoiceAgent
 
@@ -80,10 +82,11 @@ async def test_llm_node_slow_reply_yields_filler():
     async for chunk in agent.llm_node(chat_ctx, [], None):
         results.append(chunk)
 
-    # Should yield filler first, then reply
-    assert len(results) == 2
+    # Should yield filler first, a FlushSentinel so TTS speaks it immediately, then reply
+    assert len(results) == 3
     assert results[0] == "One moment. "
-    assert results[1] == speakable_for_tts("Slow reply")
+    assert isinstance(results[1], FlushSentinel)
+    assert results[2] == speakable_for_tts("Slow reply")
     assert backend.call_count == 1
 
 
