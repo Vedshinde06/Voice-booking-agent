@@ -5,11 +5,16 @@
   --color-surface: #FFFFFF;
   --color-muted: #F3F6F4;
   --color-line: #D5DED9;
+  /* Card borders that stay visible on white and on the band (>= 1.7:1). */
+  --color-line-strong: #A9B8B1;
+  /* Background of the "Built to be safe" section, between page and white. */
+  --color-band: #E3EBE7;
   --color-ink: #12201C;
   --color-ink-soft: #5B6B66;
   --color-accent: #1B7A5E;
   --color-accent-hover: #146048;
   --color-accent-soft: #DDEFE7;
+  --color-accent-soft-hover: #C6E3D6;
   --color-danger: #B42318;
   --color-danger-soft: #FEF3F2;
   --color-pending: #B45309;
@@ -28,6 +33,7 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  a:focus-visible,
   button:focus-visible,
   textarea:focus-visible,
   input:focus-visible {
@@ -78,9 +84,42 @@
   animation: slip-in 350ms ease-out forwards;
 }
 
+/* Landing "Example call" waveform. Duration and delay are set per bar. */
+@keyframes wave {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-wave {
+  animation: wave 1.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.call-wave {
+  transition: opacity 400ms ease;
+}
+
+.call-wave[data-status="Listening"] {
+  opacity: 0.7;
+}
+
+.call-wave[data-status="Thinking"] {
+  opacity: 0.4;
+}
+
+.call-wave[data-status="Thinking"] .animate-wave {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-typing-dots,
-  .animate-slip-in {
+  .animate-slip-in,
+  .animate-wave {
     animation: none !important;
     opacity: 1;
     transform: none;

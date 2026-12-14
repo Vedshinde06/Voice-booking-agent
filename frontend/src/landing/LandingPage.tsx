@@ -1,34 +1,39 @@
 /**
- * Landing page at "#/": what the product is, how a booking flows, and who built it.
- * Mobile-first: one column below 768px, stacked hero with 2x2 steps from
- * 768px, and the two-column desktop layout from 1024px (lg).
+ * Landing page at "#/": what the product is (a voice agent), an example call,
+ * how a call goes, the safety limits, under the hood, and who built it. Mobile-first: one column below
+ * 1024px and the two-column hero from 1024px (lg), top-aligned. Below 640px
+ * (sm) the top bar shows only the demo button; the provider portal link
+ * lives in the footer.
+ *
+ * One corner radius (rounded-xl) for the cards and buttons. Accent text on
+ * the soft green uses accent-hover (#146048) so it passes 4.5:1.
  */
-import { AppointmentSlip } from "../components/MessageBubble";
-import { PROGRESS_STEPS } from "../bookingSteps";
 import { PRODUCT_NAME, TAGLINE } from "../brand";
 import { BOOK_HREF, PROVIDER_HREF } from "../routes";
-import type { BookingResponse } from "../types";
+import { ExampleCall } from "./ExampleCall";
+import { BuiltToBeSafe, HowACallGoes } from "./LandingSections";
+import { UnderTheHood } from "./UnderTheHood";
+import {
+  CTA_NOTE,
+  DEMO_HINT,
+  FOOTER_BYLINE,
+  FOOTER_LINKS,
+  FOOTER_NOTE,
+  HERO_BADGE,
+  HERO_SECOND_LINE,
+  HERO_SUPPORT,
+  PRIMARY_CTA,
+  REPO_URL,
+} from "./landingContent";
+import { PhoneIcon } from "./PhoneIcon";
 
-// Made-up appointment (one of the demo doctors), only used to show what a
-// confirmation slip looks like. id 0 hides the reference line and skips the
-// slip's de-duplication.
-const SAMPLE_BOOKING: BookingResponse = {
-  id: 0,
-  provider_id: 0,
-  provider_name: "Dr. Priya Shah",
-  specialization: "Physiotherapy",
-  service_id: 0,
-  service_name: "Physiotherapy Session",
-  start_time: "2026-01-15T10:30:00+05:30",
-  end_time: "2026-01-15T11:00:00+05:30",
-  status: "pending",
-};
+const primaryButton =
+  "inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 font-medium text-white transition-colors hover:bg-accent-hover";
 
-const CONTACT_LINKS = [
-  { label: "Email", href: "mailto:vedantshinde501@gmail.com" },
-  { label: "LinkedIn", href: "https://www.linkedin.com/in/vedant-shinde-66531a346" },
-  { label: "GitHub", href: "https://github.com/Vedshinde06" },
-] as const;
+/** Visually hidden note for links that open a new tab. */
+function NewTabNote() {
+  return <span className="sr-only"> (opens in new tab)</span>;
+}
 
 export function LandingPage() {
   return (
@@ -39,95 +44,93 @@ export function LandingPage() {
             <span className="w-2.5 h-2.5 rounded-full bg-accent" aria-hidden="true" />
             <span className="font-serif text-xl font-semibold text-ink">{PRODUCT_NAME}</span>
           </div>
-          <nav className="flex items-center gap-4 whitespace-nowrap text-sm font-medium md:gap-6" aria-label="Main">
-            <a href={BOOK_HREF} className="text-ink-soft transition-colors hover:text-ink">
-              Book a visit
-            </a>
-            <a href={PROVIDER_HREF} className="text-ink-soft transition-colors hover:text-ink">
+          <nav className="flex items-center gap-2 whitespace-nowrap text-sm sm:gap-4" aria-label="Main">
+            <a
+              href={PROVIDER_HREF}
+              className="group hidden min-h-11 items-center gap-1 rounded-xl px-2 font-medium text-ink-soft transition-colors hover:text-ink hover:underline hover:underline-offset-4 sm:inline-flex"
+            >
               Provider portal
+              <span aria-hidden="true" className="inline-block transition-transform group-hover:translate-x-0.5">
+                →
+              </span>
+            </a>
+            <a href={BOOK_HREF} className={primaryButton}>
+              Try the demo
             </a>
           </nav>
         </div>
       </header>
 
       <main className="flex-1">
-        {/* Hero */}
-        <section className="max-w-6xl mx-auto px-4 pt-10 pb-16 grid grid-cols-1 gap-10 md:px-8 md:pt-16 md:pb-20 lg:pt-20 lg:pb-24 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-16 lg:items-center">
+        {/* Hero: text column top-aligned with the example call card. */}
+        <section className="max-w-6xl mx-auto px-4 pt-6 pb-12 grid grid-cols-1 gap-8 md:px-8 md:pb-14 lg:pb-16 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-12 lg:items-start">
           <div className="min-w-0">
-            <h1 className="font-serif text-5xl sm:text-6xl lg:text-7xl font-semibold leading-none tracking-tight text-ink">
-              {PRODUCT_NAME}
-            </h1>
-            <p className="mt-4 font-serif text-2xl leading-snug text-accent md:mt-5 md:text-3xl">
+            <p className="inline-flex items-center gap-1.5 rounded-xl bg-accent-soft px-2.5 py-0.5 text-[13px] font-semibold text-accent-hover">
+              <PhoneIcon className="h-3.5 w-3.5" />
+              {HERO_BADGE}
+            </p>
+            <h1 className="mt-3 font-serif text-4xl font-semibold leading-tight tracking-tight text-ink sm:text-5xl lg:text-6xl">
               {TAGLINE}
+            </h1>
+            <p className="mt-4 max-w-2xl text-pretty text-base text-ink md:text-lg">
+              {PRODUCT_NAME} {HERO_SUPPORT}
             </p>
-            <p className="mt-4 max-w-xl text-base text-ink-soft md:mt-5 md:text-lg">
-              Tell {PRODUCT_NAME} who you'd like to see and when, by voice or chat, and it books
-              the visit for the doctor to approve.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 md:mt-10 md:flex-row md:items-center md:gap-4">
+            <p className="mt-1 max-w-2xl text-base text-ink-soft md:text-lg">{HERO_SECOND_LINE}</p>
+            <p className="mt-4 max-w-xl text-[15px] font-medium text-accent-hover">{DEMO_HINT}</p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
               <a
                 href={BOOK_HREF}
-                className="inline-flex h-12 w-full items-center justify-center rounded-full bg-accent md:w-auto px-6 text-base font-medium text-white transition-colors hover:bg-accent-hover"
+                className={`${primaryButton} h-12 gap-2 text-base`}
+                aria-describedby="demo-call-note"
               >
-                Try the voice call
+                <PhoneIcon className="h-[18px] w-[18px]" />
+                {PRIMARY_CTA}
               </a>
               <a
-                href={PROVIDER_HREF}
-                className="inline-flex h-12 w-full items-center justify-center gap-1 rounded-full bg-accent-soft md:w-auto px-6 text-base font-medium text-accent transition-colors hover:bg-accent hover:text-white"
+                href={REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-12 items-center justify-center rounded-xl bg-accent-soft px-5 text-base font-medium text-accent-hover transition-colors hover:bg-accent-soft-hover"
               >
-                Provider portal
+                View the code
+                <NewTabNote />
               </a>
             </div>
-          </div>
-
-          <figure className="min-w-0">
-            <AppointmentSlip booking={SAMPLE_BOOKING} showStatus={false} />
-            <figcaption className="mt-3 text-xs text-ink-soft">
-              Sample slip with made-up data, not a real appointment.
-            </figcaption>
-          </figure>
-        </section>
-
-        {/* How a booking flows */}
-        <section className="border-t border-line bg-surface" aria-labelledby="flow-heading">
-          <div className="max-w-6xl mx-auto px-4 py-12 md:px-8 md:py-16 lg:py-20">
-            <h2 id="flow-heading" className="font-serif text-2xl font-semibold text-ink md:text-3xl">
-              How a booking flows
-            </h2>
-            <ol className="mt-8 grid grid-cols-1 gap-4 md:mt-10 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
-              {PROGRESS_STEPS.map((step, i) => (
-                <li key={step.key} className="rounded-2xl border border-line bg-page p-6">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft text-sm font-semibold text-accent tabular-nums">
-                    {i + 1}
-                  </span>
-                  <p className="mt-4 font-serif text-xl font-semibold text-ink">{step.label}</p>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-8 text-sm text-ink-soft">
-              The booking stays pending until the doctor approves it in the provider portal.
+            <p id="demo-call-note" className="mt-3 text-sm text-ink-soft">
+              {CTA_NOTE}
             </p>
           </div>
+
+          <ExampleCall />
         </section>
+
+        <HowACallGoes />
+        <BuiltToBeSafe />
+        <UnderTheHood />
       </main>
 
       <footer className="border-t border-line bg-page">
-        <div className="max-w-6xl mx-auto px-4 py-8 flex flex-col items-start gap-3 text-sm md:px-8 md:flex-row md:items-center md:justify-between">
-          <p className="text-ink-soft">Portfolio project by Vedant Shinde</p>
-          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            {CONTACT_LINKS.map((link) => (
-              <li key={link.label}>
-                <a
-                  href={link.href}
-                  className="font-medium text-accent transition-colors hover:text-accent-hover"
-                  {...(link.href.startsWith("http")
-                    ? { target: "_blank", rel: "noopener noreferrer" }
-                    : {})}
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
+        <div className="max-w-6xl mx-auto px-4 py-6 flex flex-col items-start gap-3 md:px-8 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+          <div className="text-base text-ink-soft md:text-sm">
+            <p className="text-ink">{FOOTER_BYLINE}</p>
+            <p className="mt-1">{FOOTER_NOTE}</p>
+          </div>
+          <ul className="flex flex-wrap items-center gap-x-5 text-base md:text-sm" aria-label="Links">
+            {FOOTER_LINKS.map((link) => {
+              const external = link.href.startsWith("http");
+              return (
+                <li key={link.label}>
+                  <a
+                    href={link.href}
+                    className="inline-flex min-h-11 items-center font-medium text-accent transition-colors hover:text-accent-hover hover:underline hover:underline-offset-4"
+                    {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  >
+                    {link.label}
+                    {external && <NewTabNote />}
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </footer>

@@ -1,6 +1,5 @@
 /**
- * The four booking steps shown in the chat progress sheet. Shared with the
- * landing page so both always describe the same flow.
+ * The four booking steps shown in the chat progress sheet.
  */
 export const PROGRESS_STEPS = [
   { key: "collect_user", label: "Your details" },
