@@ -287,8 +287,13 @@ async def test_yes_on_next_turn_confirms_as_before():
         await _to_recap(h, "recap-yes")
         r, calls = await h.turn("Yes.", "recap-yes")
 
-    assert calls == 2  # unchanged: confirm_booking, then the model's reply
-    assert r["response"].startswith(MODEL_BOOKED)
+    # Updated for the fixed booking confirmation: the confirm turn is now one
+    # model call (confirm_booking) and code speaks the confirmation.
+    assert calls == 1
+    assert r["response"] == (
+        "You're booked with Dr. Priya Shah for tomorrow at 10:30 AM. It's pending "
+        "the doctor's approval. Is there anything else I can help you with?"
+    )
     assert r["booking"]["appointment_id"] == 42
     h.create_booking.assert_awaited_once()
 

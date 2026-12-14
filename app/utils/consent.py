@@ -87,6 +87,45 @@ def is_bare_affirmation(text: str) -> bool:
     return all(w in _BARE_AFFIRM_WORDS or w == "please" for w in words)
 
 
+_MODIFY_WORDS = {
+    "change", "changing", "move", "moving", "reschedule", "rescheduling", "cancel",
+    "cancelling", "canceling", "cancellation", "modify", "switch", "postpone",
+}
+_MODIFY_PHRASES = (
+    "different time", "another time", "different day", "another day",
+    "different date", "another date", "push it", "push back", "call it off",
+)
+# Explicitly asking for an additional booking: the model handles it.
+_NEW_BOOKING_PHRASES = (
+    "another appointment", "new appointment", "second appointment",
+    "additional appointment", "one more appointment", "book another", "another booking",
+    "new booking", "second booking", "book one more",
+)
+
+
+def is_modify_request(text: str) -> bool:
+    """True if the caller asks to change, move, reschedule or cancel a booking.
+
+    Same normalization as is_affirmation. False when the message also asks
+    explicitly for another / a new appointment ("book another appointment at a
+    different time"): when in doubt, the model answers.
+    """
+    if not text or not text.strip():
+        return False
+    normalized = text.lower().replace("'", "").replace("’", "")
+    normalized = re.sub(r"[^\w\s]", " ", normalized)
+    normalized = re.sub(r"\s+", " ", normalized).strip()
+    if not normalized:
+        return False
+    padded = f" {normalized} "
+    if any(f" {phrase} " in padded for phrase in _NEW_BOOKING_PHRASES):
+        return False
+    words = normalized.split()
+    return any(w in _MODIFY_WORDS for w in words) or any(
+        f" {phrase} " in padded for phrase in _MODIFY_PHRASES
+    )
+
+
 def is_closing_reply(text: str) -> bool:
     """
     Check if the caller's message only declines further help, thanks, or says goodbye.

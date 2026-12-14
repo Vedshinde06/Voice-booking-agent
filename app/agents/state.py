@@ -113,6 +113,13 @@ class BookingConversationState(BaseModel):
         default=None,
         description="Voice identity step: the 10-digit phone extracted by code (never logged)"
     )
+    booked_this_call: bool = Field(
+        default=False,
+        description=(
+            "A booking was made in this call/chat (voice and chat). Persists across turns; "
+            "the per-turn booking field is cleared every turn."
+        ),
+    )
     booking_summary: Optional[dict] = Field(
         default=None,
         description=(

@@ -50,6 +50,8 @@ REGISTERED_DOCTOR_LIST_REASON = "registered_doctor_list"
 SLOT_OFFER_REASON = "slot_offer"
 # Reason with proposal data: the voice graph builds the booking recap.
 BOOKING_RECAP_REASON = "booking_recap"
+# Reason with no text: the voice graph speaks the confirmation from booking_summary.
+BOOKING_CONFIRMED_REASON = "booking_confirmed"
 
 
 async def _fetch_providers() -> Optional[List[dict]]:
@@ -653,7 +655,8 @@ async def confirm_booking(
     On 409 (slot taken): refresh availability, clear selected_slot, and
     return error with refreshed slots.
     On success: set state booking; keep provider_id, service_id, date
-    so user can modify time without re-specifying; clear offered_slots
+    (an additional booking the caller explicitly asks for can reuse them; an
+    existing booking is never changed or cancelled here); clear offered_slots
     and selected_slot. Keep user_id/name/phone.
     """
     logger.info("confirm_booking tool called, provider_id=%s, service_id=%s", state.provider_id, state.service_id)
@@ -774,9 +777,18 @@ async def confirm_booking(
                             f"Status: pending doctor approval."
                         ),
                         tool_call_id=tool_call_id,
+                        # Voice: the graph may speak the confirmation itself from the
+                        # booking_summary stored in this same update.
+                        artifact=(
+                            {FIXED_REPLY_REASON_KEY: BOOKING_CONFIRMED_REASON}
+                            if state.channel == "voice"
+                            else None
+                        ),
                     )
                 ],
                 "booking": enriched_booking.model_dump(),
+                # Persists for the rest of the call/chat (booking is cleared each turn)
+                "booked_this_call": True,
                 # Voice: kept for the rest of the call (booking itself is cleared each
                 # turn) so a confirmation the caller never heard can be restated.
                 **(
@@ -791,8 +803,9 @@ async def confirm_booking(
                     if state.channel == "voice"
                     else {}
                 ),
-                # Keep provider_id, service_id, date so user can modify time without re-specifying
-                # If they want a different doctor/date, they'll explicitly say so.
+                # Keep provider_id, service_id, date in state. They are only reused for an
+                # additional booking the caller explicitly asks for; an existing booking is
+                # never changed or cancelled (graph.py answers such requests with a fixed reply).
                 "offered_slots": [],
                 "selected_slot": None,
             }

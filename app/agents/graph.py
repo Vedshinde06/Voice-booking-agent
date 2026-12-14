@@ -13,7 +13,7 @@ import re
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
@@ -41,10 +41,11 @@ from app.tools.booking_tools import (
     REGISTERED_DOCTOR_LIST_REASON,
     SLOT_OFFER_REASON,
     BOOKING_RECAP_REASON,
+    BOOKING_CONFIRMED_REASON,
     TOOLS,
 )
 from app.utils.spoken import mentions_time, speak_hhmm, spoken_day
-from app.utils.consent import is_bare_affirmation, is_closing_reply
+from app.utils.consent import is_bare_affirmation, is_closing_reply, is_modify_request
 from app.utils.phone import PHONE_LENGTH, extract_digits, normalize_phone, strip_prefix
 
 logger = get_logger(__name__)
@@ -60,6 +61,12 @@ booking_graph: CompiledStateGraph | None = None
 MAX_TOOL_CALLS_PER_TURN = 6
 
 BOOKING_RESTATE_REASON = "booking_restate"
+NO_MODIFY_REASON = "no_modify"
+# Fixed reply when the caller asks to change or cancel a booking made in this call.
+NO_MODIFY_TEXT = (
+    "I can't change or cancel an existing booking on this call. Please contact the "
+    "clinic directly to change or cancel it. Would you like to book another appointment?"
+)
 
 IST = ZoneInfo("Asia/Kolkata")
 
@@ -69,6 +76,7 @@ _FIXED_REPLY_TOOLS = {
     REGISTERED_DOCTOR_LIST_REASON: "register_user",
     SLOT_OFFER_REASON: "check_availability",
     BOOKING_RECAP_REASON: "propose_booking",
+    BOOKING_CONFIRMED_REASON: "confirm_booking",
 }
 
 
@@ -166,10 +174,25 @@ async def chat_node(state: BookingConversationState) -> Command:
         )
 
     if (
+        state.booked_this_call
+        and state.booking is None
+        and _turn_first_step(state)
+        and is_modify_request(state.last_user_message)
+    ):
+        # Voice and chat: bookings cannot be changed or cancelled here. On voice the
+        # anything-else flag stays set, so "no thanks" / "goodbye" still ends the call.
+        logger.info("fixed reply, model call skipped, reason=%s", NO_MODIFY_REASON)
+        update: dict = {"messages": [AIMessage(content=NO_MODIFY_TEXT)]}
+        if state.channel == "voice":
+            update["awaiting_anything_else"] = True
+        return Command(goto=END, update=update)
+
+    if (
         state.channel == "voice"
         and state.awaiting_anything_else
         and state.booking is None
         and is_bare_affirmation(state.last_user_message)
+        and _last_ai_text(state) != NO_MODIFY_TEXT  # "yes" to "book another?" -> model
     ):
         restate = _booking_restate_text(state.booking_summary, datetime.now(IST).date())
         if restate is not None:
@@ -226,6 +249,11 @@ async def _fixed_voice_reply(state: BookingConversationState) -> tuple[str, str]
         if mentions_time(state.last_user_message):
             return None  # the model picks the slots nearest what they asked for
         text = _slot_offer_text(state.offered_slots, state.date, datetime.now(IST).date())
+    elif reason == BOOKING_CONFIRMED_REASON:
+        # Only for a booking created in this step (booking is set only that turn).
+        if state.booking is None:
+            return None
+        text = _booking_confirmed_text(state.booking_summary, datetime.now(IST).date())
     elif reason == BOOKING_RECAP_REASON:
         text = _booking_recap_text(_last_tool_artifact(state), state, datetime.now(IST).date())
     if not text:
@@ -278,6 +306,19 @@ def _slot_offer_text(offered_slots, slot_date, today) -> str | None:
     )
 
 
+def _turn_first_step(state: BookingConversationState) -> bool:
+    """True on the turn's first step: nothing after the caller's latest message yet."""
+    return bool(state.messages) and isinstance(state.messages[-1], HumanMessage)
+
+
+def _last_ai_text(state: BookingConversationState) -> str:
+    """Text of the latest AI reply in the history ('' if none)."""
+    for msg in reversed(state.messages):
+        if isinstance(msg, AIMessage) and not msg.tool_calls:
+            return msg.content if isinstance(msg.content, str) else ""
+    return ""
+
+
 def _booking_restate_text(summary: dict | None, today) -> str | None:
     """'Your appointment with <Dr. Name> for <day> at <time> is booked and pending
     the doctor's approval. What else can I help you with?'
@@ -285,6 +326,36 @@ def _booking_restate_text(summary: dict | None, today) -> str | None:
     Day and time are spoken now (so 'tomorrow' stays right across midnight).
     None (model as today) if any part is missing or unusable.
     """
+    parts = _summary_spoken_parts(summary, today)
+    if parts is None:
+        return None
+    doctor, day_words, time_words = parts
+    return (
+        f"Your appointment with {doctor} for {day_words} at "
+        f"{time_words} is booked and pending the doctor's approval. "
+        "What else can I help you with?"
+    )
+
+
+def _booking_confirmed_text(summary: dict | None, today) -> str | None:
+    """'You're booked with <Dr. Name> for <day> at <time>. It's pending the doctor's
+    approval. Is there anything else I can help you with?'
+
+    Ends with ANYTHING_ELSE_QUESTION exactly, so _apply_voice_anything_else sets
+    awaiting_anything_else and does not append the question a second time.
+    """
+    parts = _summary_spoken_parts(summary, today)
+    if parts is None:
+        return None
+    doctor, day_words, time_words = parts
+    return (
+        f"You're booked with {doctor} for {day_words} at {time_words}. "
+        f"It's pending the doctor's approval. {ANYTHING_ELSE_QUESTION}"
+    )
+
+
+def _summary_spoken_parts(summary: dict | None, today) -> tuple[str, str, str] | None:
+    """('Dr. Name', spoken day, spoken time) from a booking summary, or None."""
     if not isinstance(summary, dict):
         return None
     name = str(summary.get("provider_name") or "").strip()
@@ -297,11 +368,7 @@ def _booking_restate_text(summary: dict | None, today) -> str | None:
     time_words = speak_hhmm(str(summary.get("start_time") or ""))
     if time_words is None:
         return None
-    return (
-        f"Your appointment with {_doctor_title(name)} for {spoken_day(day, today)} at "
-        f"{time_words} is booked and pending the doctor's approval. "
-        "What else can I help you with?"
-    )
+    return _doctor_title(name), spoken_day(day, today), time_words
 
 
 def _last_tool_artifact(state: BookingConversationState) -> dict:
@@ -360,7 +427,12 @@ def _fixed_reply_request(state: BookingConversationState) -> tuple[str, str | No
     reason = artifact.get(FIXED_REPLY_REASON_KEY)
     if _FIXED_REPLY_TOOLS.get(str(reason or "readback")) != tool_calls[0].get("name"):
         return None
-    if reason in (REGISTERED_DOCTOR_LIST_REASON, SLOT_OFFER_REASON, BOOKING_RECAP_REASON):
+    if reason in (
+        REGISTERED_DOCTOR_LIST_REASON,
+        SLOT_OFFER_REASON,
+        BOOKING_RECAP_REASON,
+        BOOKING_CONFIRMED_REASON,
+    ):
         return reason, None
     reply = artifact.get(FIXED_REPLY_KEY)
     if not isinstance(reply, str) or not reply:

@@ -16,7 +16,6 @@ import pytest
 from app.agents.graph import VOICE_GOODBYE_TEXT, _booking_restate_text
 from app.utils.consent import is_bare_affirmation
 from tests.test_voice_fixed_booking_recap import (
-    MODEL_BOOKED,
     MODEL_OTHER,
     _harness,
     _saved_state,
@@ -45,7 +44,7 @@ async def test_real_call_scenario_dropped_confirmation():
         # Turn 1: "Yes." books. Its reply is never delivered to the caller.
         r1, calls1 = await _book(h, session)
         assert r1["booking"]["appointment_id"] == 42
-        assert calls1 == 2
+        assert calls1 == 1  # updated: the confirmation is now a fixed reply
         state = await _saved_state(session)
         assert state.awaiting_anything_else is True
 
@@ -81,7 +80,7 @@ async def test_plain_affirmations_restate(message):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "message", ["Yes, book another one.", "Yes, I want to change it.", "Okay.", "Sure."]
+    "message", ["Yes, book another one.", "Okay.", "Sure."]
 )
 async def test_anything_more_than_plain_yes_goes_to_model(message):
     async with _harness() as h:
@@ -92,6 +91,20 @@ async def test_anything_more_than_plain_yes_goes_to_model(message):
     assert calls >= 1
     assert r["response"] != _restate("tomorrow")
     assert state.awaiting_anything_else is False  # cleared as today
+
+
+@pytest.mark.asyncio
+async def test_yes_with_change_wording_gets_no_modify_reply():
+    """Changed with the no-modify rule: after a booking, change wording gets the
+    fixed "can't change or cancel" reply (no model call), not the model."""
+    from app.agents.graph import NO_MODIFY_TEXT
+
+    async with _harness() as h:
+        await _book(h, "restate-change")
+        r, calls = await h.turn("Yes, I want to change it.", "restate-change")
+
+    assert calls == 0
+    assert r["response"] == NO_MODIFY_TEXT
 
 
 @pytest.mark.asyncio
@@ -133,7 +146,8 @@ async def test_summary_survives_later_turns_and_is_replaced_by_newer_booking():
         # A second booking replaces it.
         await h.turn("The second one.", session)
         r, _ = await h.turn("Yes.", session)
-        assert r["response"].startswith(MODEL_BOOKED)
+        # updated: the confirmation is now a fixed reply, not the model's text
+        assert r["response"].startswith("You're booked with Dr. Priya Shah for today at")
         second = (await _saved_state(session)).booking_summary
         assert second["date"] == _today().isoformat()
 
