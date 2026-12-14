@@ -10,6 +10,8 @@ Tool-call loops are capped at 6 per user turn; if exceeded, the turn ends with a
 apology message.
 """
 import re
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -37,8 +39,10 @@ from app.tools.booking_tools import (
     FIXED_REPLY_KEY,
     FIXED_REPLY_REASON_KEY,
     REGISTERED_DOCTOR_LIST_REASON,
+    SLOT_OFFER_REASON,
     TOOLS,
 )
+from app.utils.spoken import mentions_time, speak_hhmm, spoken_day
 from app.utils.consent import is_closing_reply
 from app.utils.phone import PHONE_LENGTH, extract_digits, normalize_phone, strip_prefix
 
@@ -53,6 +57,15 @@ ANYTHING_ELSE_QUESTION = "Is there anything else I can help you with?"
 booking_graph: CompiledStateGraph | None = None
 
 MAX_TOOL_CALLS_PER_TURN = 6
+
+IST = ZoneInfo("Asia/Kolkata")
+
+# Fixed voice replies: reason -> the one tool whose result may carry it.
+_FIXED_REPLY_TOOLS = {
+    "readback": "register_user",
+    REGISTERED_DOCTOR_LIST_REASON: "register_user",
+    SLOT_OFFER_REASON: "check_availability",
+}
 
 
 def _build_messages(
@@ -168,7 +181,9 @@ async def _fixed_voice_reply(state: BookingConversationState) -> tuple[str, str]
     - readback: the exact sentence register_user put in its artifact.
     - registered_doctor_list: "you're all set" plus the doctor list, built from
       ordered_providers(); None (model as today) if no doctors can be loaded.
-    The doctor-name guard is not run: the reply is built from the same list.
+    - slot_offer: up to 3 slots from offered_slots; None (model as today) if
+      the caller named a time or time of day, or no slot can be spoken.
+    The doctor-name guard is not run: these replies hold no model text.
     """
     request = _fixed_reply_request(state)
     if request is None:
@@ -181,6 +196,10 @@ async def _fixed_voice_reply(state: BookingConversationState) -> tuple[str, str]
             logger.error("fixed reply skipped, doctors not loaded: %s", type(e).__name__)
             return None
         text = _registered_doctor_list_text(state.user_name, doctors)
+    elif reason == SLOT_OFFER_REASON:
+        if mentions_time(state.last_user_message):
+            return None  # the model picks the slots nearest what they asked for
+        text = _slot_offer_text(state.offered_slots, state.date, datetime.now(IST).date())
     if not text:
         return None
     return text, reason
@@ -213,6 +232,24 @@ def _registered_doctor_list_text(user_name: str | None, doctors) -> str | None:
     return f"{greeting} Which doctor would you like to see: {listed}?"
 
 
+def _slot_offer_text(offered_slots, slot_date, today) -> str | None:
+    """'Here are the open times for <day>: <t1>, <t2> or <t3>. Which one works for you?'
+
+    At most the first 3 slots (offered_slots order is kept, so "the second
+    one" on the next turn means the same slot). None if nothing can be spoken.
+    """
+    if not offered_slots or slot_date is None:
+        return None
+    times = [speak_hhmm(str((s or {}).get("start_time", ""))) for s in offered_slots[:3]]
+    if not times or any(t is None for t in times):
+        return None
+    listed = times[0] if len(times) == 1 else f"{', '.join(times[:-1])} or {times[-1]}"
+    return (
+        f"Here are the open times for {spoken_day(slot_date, today)}: {listed}. "
+        "Which one works for you?"
+    )
+
+
 def _provider_attr(provider, key: str) -> str:
     if isinstance(provider, dict):
         return str(provider.get(key) or "")
@@ -222,8 +259,9 @@ def _provider_attr(provider, key: str) -> str:
 def _fixed_reply_request(state: BookingConversationState) -> tuple[str, str | None] | None:
     """(reason, text or None) from this step's tool artifact, or None.
 
-    Only when the latest model step made exactly one register_user call and its
-    ToolMessage carries a fixed-reply reason in its artifact. Anything else
+    Only when the latest model step made exactly one tool call, of the tool
+    that reason belongs to, and its ToolMessage carries that reason in its
+    artifact. Anything else
     (errors, other tools, several calls) goes to the model as before.
     """
     messages = list(state.messages)
@@ -233,13 +271,13 @@ def _fixed_reply_request(state: BookingConversationState) -> tuple[str, str | No
     # The model step that made this tool call: the nearest AIMessage before it.
     caller = next((m for m in reversed(messages[:-1]) if isinstance(m, AIMessage)), None)
     tool_calls = list(getattr(caller, "tool_calls", None) or [])
-    if len(tool_calls) != 1 or tool_calls[0].get("name") != "register_user":
-        return None
-    if tool_calls[0].get("id") != last_tool.tool_call_id:
+    if len(tool_calls) != 1 or tool_calls[0].get("id") != last_tool.tool_call_id:
         return None
     artifact = last_tool.artifact if isinstance(last_tool.artifact, dict) else {}
     reason = artifact.get(FIXED_REPLY_REASON_KEY)
-    if reason == REGISTERED_DOCTOR_LIST_REASON:
+    if _FIXED_REPLY_TOOLS.get(str(reason or "readback")) != tool_calls[0].get("name"):
+        return None
+    if reason in (REGISTERED_DOCTOR_LIST_REASON, SLOT_OFFER_REASON):
         return reason, None
     reply = artifact.get(FIXED_REPLY_KEY)
     if not isinstance(reply, str) or not reply:

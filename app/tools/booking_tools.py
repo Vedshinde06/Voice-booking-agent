@@ -46,6 +46,8 @@ FIXED_REPLY_KEY = "fixed_reply"
 FIXED_REPLY_REASON_KEY = "fixed_reply_reason"
 # Reason with no text: the voice graph builds the reply from the doctor list.
 REGISTERED_DOCTOR_LIST_REASON = "registered_doctor_list"
+# Reason with no text: the voice graph builds the slot offer from offered_slots.
+SLOT_OFFER_REASON = "slot_offer"
 
 
 async def _fetch_providers() -> Optional[List[dict]]:
@@ -509,6 +511,13 @@ async def check_availability(
                             f"Select a slot by number (1-{len(limited_slots)})."
                         ),
                         tool_call_id=tool_call_id,
+                        # Voice: the graph may speak the slot offer itself (it
+                        # still checks the caller's words before skipping the model).
+                        artifact=(
+                            {FIXED_REPLY_REASON_KEY: SLOT_OFFER_REASON}
+                            if state.channel == "voice"
+                            else None
+                        ),
                     )
                 ],
                 "provider_id": provider_id,
