@@ -4,15 +4,39 @@ import { API_BASE } from '../config'
 import { Phone, Loader2, X, RotateCcw } from 'lucide-react'
 import { apiErrorFromResponse, describeFailure } from '../lib/apiErrors'
 import { LimitReachedCard } from './LimitReachedCard'
+import { useVoiceStatus } from '../hooks/useVoiceStatus'
+import { voiceStatusLabel, type VoiceStatus } from '../lib/voiceStatus'
+import { headingIsLiveRegion, voiceCallHeading, type VoiceConnectionState } from './voiceCallHeading'
 
-type ConnectionState =
-  | 'idle'
-  | 'permission'
-  | 'token'
-  | 'connecting'
-  | 'live'
-  | 'ending'
-  | 'error'
+type ConnectionState = VoiceConnectionState
+
+/**
+ * One calm status line near the call controls. The height is reserved while
+ * the call is live, so the layout never shifts; nothing is shown when the
+ * agent state is unavailable. Animated dots stand in for the label's "...".
+ */
+function VoiceStatusLine({ status }: { status: VoiceStatus | null }) {
+  const label = voiceStatusLabel(status)
+  const thinking = status === 'thinking'
+  return (
+    <p
+      className="h-6 max-w-full flex items-center justify-center gap-1 whitespace-nowrap font-serif text-sm italic text-accent"
+      aria-live="polite"
+      data-testid="voice-status"
+    >
+      <span>{thinking ? label.replace(/\.\.\.$/, '') : label}</span>
+      <span
+        className="inline-flex items-end gap-[3px] w-5 h-3 pb-[2px]"
+        aria-hidden="true"
+        style={{ visibility: thinking ? 'visible' : 'hidden' }}
+      >
+        <span className="w-1 h-1 rounded-full bg-accent animate-typing-dots" />
+        <span className="w-1 h-1 rounded-full bg-accent animate-typing-dots" />
+        <span className="w-1 h-1 rounded-full bg-accent animate-typing-dots" />
+      </span>
+    </p>
+  )
+}
 
 interface SessionTokenResponse {
   server_url: string
@@ -30,6 +54,9 @@ export function VoiceCall() {
   const [limitReached, setLimitReached] = useState(false)
   const [notice, setNotice] = useState(false)
   const [muted, setMuted] = useState(false)
+  // The connected room, as state, for the status line (refs are not read during render)
+  const [liveRoom, setLiveRoom] = useState<LiveKitRoom | null>(null)
+  const voiceStatus = useVoiceStatus(connection === 'live' ? liveRoom : null)
   const [callStartTime, setCallStartTime] = useState<number | null>(null)
   const [callDuration, setCallDuration] = useState(0)
   const roomRef = useRef<LiveKitRoom | null>(null)
@@ -102,61 +129,8 @@ export function VoiceCall() {
     }
   }, [isLive])
 
-  // Status texts per state
-  const getStatusTexts = () => {
-    switch (connection) {
-      case 'idle':
-        return {
-          title: 'Ready to call',
-          sub: "Your browser will ask to use your microphone."
-        }
-      case 'permission':
-        return {
-          title: 'Allow microphone access',
-          sub: "Choose Allow in your browser's prompt."
-        }
-      case 'token':
-      case 'connecting':
-        return {
-          title: 'Connecting',
-          sub: 'Setting up a private room.'
-        }
-      case 'live':
-        if (!agentPresent) {
-          return {
-            title: 'Waiting for the assistant',
-            sub: 'This takes a few seconds.'
-          }
-        }
-        if (speaking) {
-          return {
-            title: 'Assistant is speaking',
-            sub: 'Speak naturally. The assistant will guide you through the booking.'
-          }
-        }
-        return {
-          title: 'Listening',
-          sub: 'Speak naturally. The assistant will guide you through the booking.'
-        }
-      case 'ending':
-        return {
-          title: 'Ending call',
-          sub: 'Please wait.'
-        }
-      case 'error':
-        return {
-          title: "Couldn't start the call",
-          sub: error
-        }
-      default:
-        return {
-          title: 'Ready to call',
-          sub: "Your browser will ask to use your microphone."
-        }
-    }
-  }
-
-  const { title, sub } = getStatusTexts()
+  // Heading per state; while live it is a neutral "On the call"
+  const { title, sub } = voiceCallHeading({ connection, agentPresent, error })
 
   // Map error to user-friendly message
   const getErrorMessage = (caught: unknown): string => {
@@ -219,6 +193,7 @@ export function VoiceCall() {
       newRoom.on(RoomEventClass.Disconnected, () => {
         if (roomRef.current !== newRoom) return
         roomRef.current = null
+        setLiveRoom(null)
         setAgentPresent(false)
         setSpeaking(false)
         // If we were live, show ended state; otherwise error
@@ -233,6 +208,7 @@ export function VoiceCall() {
 
       await newRoom.connect(credentials.server_url, credentials.token)
       roomRef.current = newRoom
+      setLiveRoom(newRoom)
       wasLiveRef.current = true
       setAgentPresent(newRoom.remoteParticipants.size > 0)
       await newRoom.localParticipant.setMicrophoneEnabled(true)
@@ -243,6 +219,7 @@ export function VoiceCall() {
         newRoom.disconnect()
       }
       roomRef.current = null
+      setLiveRoom(null)
       wasLiveRef.current = false
       setConnection('error')
       const failureKind = describeFailure(caught).kind
@@ -258,6 +235,7 @@ export function VoiceCall() {
     setConnection('ending')
     const room = roomRef.current
     roomRef.current = null
+    setLiveRoom(null)
     wasLiveRef.current = false
     if (room) {
       try {
@@ -391,7 +369,11 @@ export function VoiceCall() {
 
         {/* Title & Sub (the limit card carries its own heading) */}
         {!isLimited && (
-          <div className="max-w-[36ch]" aria-live="polite" aria-atomic="true">
+          <div
+            className="max-w-[36ch]"
+            aria-live={headingIsLiveRegion(connection) ? 'polite' : 'off'}
+            aria-atomic="true"
+          >
             <h2 className="font-serif text-2xl font-semibold text-ink">{title}</h2>
             <p className="text-sm text-ink-soft mt-1">{sub}</p>
           </div>
@@ -413,6 +395,9 @@ export function VoiceCall() {
             {error}
           </div>
         )}
+
+        {/* Live status: listening / thinking / speaking */}
+        {isLive && <VoiceStatusLine status={voiceStatus} />}
 
         {/* Actions */}
         <div className="flex items-center justify-center gap-3">

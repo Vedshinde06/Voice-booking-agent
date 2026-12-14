@@ -68,6 +68,25 @@ def is_affirmation(text: str) -> bool:
     return all(word in allowed for word in words)
 
 
+_BARE_AFFIRM_WORDS = {"yes", "yeah", "yep", "yup"}
+
+
+def is_bare_affirmation(text: str) -> bool:
+    """True only for a plain yes: 'yes', 'yeah', 'yep', 'yup', 'yes please'.
+
+    Every word must be one of those (plus 'please'); anything else
+    ('yes, book another one', 'yes I want to change it', 'okay') is False.
+    """
+    if not text or not text.strip():
+        return False
+    normalized = text.lower().replace("'", "").replace("’", "")
+    normalized = re.sub(r"[^\w\s]", " ", normalized)
+    words = normalized.split()
+    if not words or not any(w in _BARE_AFFIRM_WORDS for w in words):
+        return False
+    return all(w in _BARE_AFFIRM_WORDS or w == "please" for w in words)
+
+
 def is_closing_reply(text: str) -> bool:
     """
     Check if the caller's message only declines further help, thanks, or says goodbye.

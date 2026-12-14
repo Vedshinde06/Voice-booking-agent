@@ -8,10 +8,15 @@ import re
 from langchain_core.messages import HumanMessage, AIMessage
 
 from app.agents import graph as graph_module
+from app.agents.session_lock import session_turn_locks
 from app.agents.state import BookingConversationState
 from app.observability.logging_config import get_logger
 
 logger = get_logger(__name__)
+
+# A turn waits at most this long for the previous turn of the same call,
+# then runs without the lock (see app/agents/session_lock.py).
+TURN_LOCK_TIMEOUT_SECONDS = 20.0
 
 
 def _serialize_datetime(obj: Any) -> Any:
@@ -110,120 +115,125 @@ class BookingAgent:
         Returns:
             Dict with response message, available slots, booking info, and step status
         """
-        # Log without message text or personal data
-        self.logger.info(
-            "Processing message for session %s...: message_len=%d, channel=%s",
-            session_id[:8],
-            len(message),
-            channel,
-        )
+        # One turn at a time per session (voice and chat): the lock covers the
+        # whole turn, from the first read of the session's state until the new
+        # state is saved, so an overlapping message waits for this turn and
+        # then sees its finished state. See app/agents/session_lock.py.
+        async with session_turn_locks.hold(session_id, TURN_LOCK_TIMEOUT_SECONDS):
+            # Log without message text or personal data
+            self.logger.info(
+                "Processing message for session %s...: message_len=%d, channel=%s",
+                session_id[:8],
+                len(message),
+                channel,
+            )
 
-        config = {"configurable": {"thread_id": session_id}}
+            config = {"configurable": {"thread_id": session_id}}
 
-        # Get current state or create new
-        try:
-            current_state = await self.graph.aget_state(config)
-            if current_state and current_state.values:
-                # Explicitly clear booking in the values dict before creating state
-                # This ensures the checkpointer merge doesn't restore old booking
-                values = dict(current_state.values)
-                values["booking"] = None
-                state = BookingConversationState(**values)
-                self.logger.info(
-                    "Loaded existing state: turn=%d, user_id=%s, has_name=%s, has_phone=%s",
-                    state.turn_count,
-                    state.user_id,
-                    state.user_name is not None,
-                    state.user_phone is not None,
-                )
-            else:
+            # Get current state or create new
+            try:
+                current_state = await self.graph.aget_state(config)
+                if current_state and current_state.values:
+                    # Explicitly clear booking in the values dict before creating state
+                    # This ensures the checkpointer merge doesn't restore old booking
+                    values = dict(current_state.values)
+                    values["booking"] = None
+                    state = BookingConversationState(**values)
+                    self.logger.info(
+                        "Loaded existing state: turn=%d, user_id=%s, has_name=%s, has_phone=%s",
+                        state.turn_count,
+                        state.user_id,
+                        state.user_name is not None,
+                        state.user_phone is not None,
+                    )
+                else:
+                    state = BookingConversationState()
+                    self.logger.info("Created new state")
+            except Exception as e:
+                self.logger.warning("Failed to get state: %s", e)
                 state = BookingConversationState()
-                self.logger.info("Created new state")
-        except Exception as e:
-            self.logger.warning("Failed to get state: %s", e)
-            state = BookingConversationState()
 
-        # Set channel at the start of EVERY turn
-        state.channel = channel
+            # Set channel at the start of EVERY turn
+            state.channel = channel
 
-        # Increment turn count once per incoming user message
-        state.turn_count += 1
+            # Increment turn count once per incoming user message
+            state.turn_count += 1
 
-        # Remember the caller's last message (never logged)
-        state.last_user_message = message
+            # Remember the caller's last message (never logged)
+            state.last_user_message = message
 
-        # end_call is decided per turn (by chat_node), never carried over
-        state.end_call = False
+            # end_call is decided per turn (by chat_node), never carried over
+            state.end_call = False
 
-        # Add user message to state
-        state.messages.append(HumanMessage(content=message))
+            # Add user message to state
+            state.messages.append(HumanMessage(content=message))
 
-        # Run the graph (handles the chat_node <-> tools loop internally)
-        try:
-            result = await self.graph.ainvoke(state, config=config)
-        except Exception as e:
-            self.logger.error("Graph execution failed: %s", e)
-            error_msg = str(e).lower()
-            # Re-raise LLM errors (rate limits, timeouts) so they become HTTP 503
-            if any(
-                kw in error_msg
-                for kw in [
-                    "429",
-                    "rate limit",
-                    "too many requests",
-                    "timeout",
-                    "timed out",
-                ]
-            ):
+            # Run the graph (handles the chat_node <-> tools loop internally)
+            try:
+                result = await self.graph.ainvoke(state, config=config)
+            except Exception as e:
+                self.logger.error("Graph execution failed: %s", e)
+                error_msg = str(e).lower()
+                # Re-raise LLM errors (rate limits, timeouts) so they become HTTP 503
+                if any(
+                    kw in error_msg
+                    for kw in [
+                        "429",
+                        "rate limit",
+                        "too many requests",
+                        "timeout",
+                        "timed out",
+                    ]
+                ):
+                    raise
+                # Re-raise other errors so they become proper HTTP errors (503/500)
+                # instead of returning "Sorry..." as HTTP 200.
                 raise
-            # Re-raise other errors so they become proper HTTP errors (503/500)
-            # instead of returning "Sorry..." as HTTP 200.
-            raise
 
-        final_state = BookingConversationState(**result)
+            final_state = BookingConversationState(**result)
 
-        # Extract response from the last AI message
-        response_text = ""
-        for msg in reversed(final_state.messages):
-            if isinstance(msg, AIMessage):
-                content = msg.content
-                if isinstance(content, str):
-                    response_text = content
-                elif isinstance(content, list):
-                    for item in content:
-                        if isinstance(item, dict) and item.get("type") == "text":
-                            response_text = item.get("text", "")
-                            break
-                break
+            # Extract response from the last AI message
+            response_text = ""
+            for msg in reversed(final_state.messages):
+                if isinstance(msg, AIMessage):
+                    content = msg.content
+                    if isinstance(content, str):
+                        response_text = content
+                    elif isinstance(content, list):
+                        for item in content:
+                            if isinstance(item, dict) and item.get("type") == "text":
+                                response_text = item.get("text", "")
+                                break
+                    break
 
-        # Limit slots in response for voice
-        response_text = _limit_slots_in_response(response_text)
+            # Limit slots in response for voice
+            response_text = _limit_slots_in_response(response_text)
 
-        # Booking is only present if created this turn (cleared at start)
-        booking_created = final_state.booking is not None
-        step = "completed" if booking_created else _compute_step(final_state)
+            # Booking is only present if created this turn (cleared at start)
+            booking_created = final_state.booking is not None
+            step = "completed" if booking_created else _compute_step(final_state)
 
-        # Booking is already enriched by the tool; just pass it through
-        booking_response = _serialize_datetime(final_state.booking) if booking_created else None
+            # Booking is already enriched by the tool; just pass it through
+            booking_response = _serialize_datetime(final_state.booking) if booking_created else None
 
-        result = {
-            "response": response_text,
-            "step": step,
-            "slots": _serialize_datetime(final_state.offered_slots),
-            "booking": booking_response,
-            "selected_slot": _serialize_datetime(final_state.selected_slot)
-            if final_state.selected_slot
-            else None,
-            "availability": _serialize_datetime(final_state.availability)
-            if final_state.availability
-            else None,
-            "provider_id": final_state.provider_id,
-            "service_id": final_state.service_id,
-        }
-        # Voice only: tells the worker to hang up after speaking this reply
-        if channel == "voice":
-            result["end_call"] = bool(final_state.end_call)
-        return result
+            result = {
+                "response": response_text,
+                "step": step,
+                "slots": _serialize_datetime(final_state.offered_slots),
+                "booking": booking_response,
+                "selected_slot": _serialize_datetime(final_state.selected_slot)
+                if final_state.selected_slot
+                else None,
+                "availability": _serialize_datetime(final_state.availability)
+                if final_state.availability
+                else None,
+                "provider_id": final_state.provider_id,
+                "service_id": final_state.service_id,
+            }
+            # Voice only: tells the worker to hang up after speaking this reply
+            if channel == "voice":
+                result["end_call"] = bool(final_state.end_call)
+            return result
 
 
 # Singleton instance

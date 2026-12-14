@@ -113,6 +113,14 @@ class BookingConversationState(BaseModel):
         default=None,
         description="Voice identity step: the 10-digit phone extracted by code (never logged)"
     )
+    booking_summary: Optional[dict] = Field(
+        default=None,
+        description=(
+            "Voice: the latest booking made in this call, kept for the rest of the call "
+            "(provider_name, date ISO, start_time HH:MM, status). Not cleared per turn; "
+            "replaced by a newer booking."
+        ),
+    )
     phone_digits_heard: int = Field(
         default=0,
         description="Voice identity step: digit count heard this turn (set on the turn's first LLM step)"

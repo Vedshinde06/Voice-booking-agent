@@ -777,6 +777,20 @@ async def confirm_booking(
                     )
                 ],
                 "booking": enriched_booking.model_dump(),
+                # Voice: kept for the rest of the call (booking itself is cleared each
+                # turn) so a confirmation the caller never heard can be restated.
+                **(
+                    {
+                        "booking_summary": {
+                            "provider_name": provider_name,
+                            "date": slot_date.isoformat(),
+                            "start_time": state.selected_slot["start_time"],
+                            "status": "pending",
+                        }
+                    }
+                    if state.channel == "voice"
+                    else {}
+                ),
                 # Keep provider_id, service_id, date so user can modify time without re-specifying
                 # If they want a different doctor/date, they'll explicitly say so.
                 "offered_slots": [],

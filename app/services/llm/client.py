@@ -62,6 +62,58 @@ def parse_retry_after(error_message: str) -> Optional[float]:
     return None
 
 
+# NVIDIA's documented request flag to turn reasoning off for Nemotron models.
+NEMOTRON_THINKING_OFF = {"chat_template_kwargs": {"enable_thinking": False}}
+
+_THINK_TAG_RE = re.compile(r"<(think|reasoning)>", re.IGNORECASE)
+_REASONING_KWARGS = ("reasoning_content", "reasoning")
+
+
+def nemotron_extra_body(model: str) -> Optional[dict]:
+    """The extra request body for a model: thinking off for Nemotron, else None."""
+    if "nemotron" in (model or "").lower():
+        return {"chat_template_kwargs": dict(NEMOTRON_THINKING_OFF["chat_template_kwargs"])}
+    return None
+
+
+def llm_usage_counts(response: Any, provider: str) -> dict:
+    """Counts and flags for one model response; never any content.
+
+    - completion_tokens / reasoning_tokens: from usage_metadata (reasoning only
+      if the provider reports completion_tokens_details.reasoning_tokens).
+    - reasoning_field: "yes" if a reasoning field reached the message
+      (additional_kwargs or reasoning content blocks); "no" when it would be
+      visible but is absent; "not_exposed" for the NVIDIA client, because
+      langchain_openai's ChatOpenAI drops non-standard fields such as
+      reasoning_content, so their absence proves nothing.
+    - think_tags: inline <think>/<reasoning> tags in the text (checked before
+      they are stripped).
+    """
+    usage = getattr(response, "usage_metadata", None) or {}
+    details = usage.get("output_token_details") or {}
+    reasoning_tokens = details.get("reasoning")
+    extra = getattr(response, "additional_kwargs", None) or {}
+    content = getattr(response, "content", None)
+    has_field = any(extra.get(k) for k in _REASONING_KWARGS) or (
+        isinstance(content, list)
+        and any(
+            isinstance(b, dict) and b.get("type") in ("reasoning", "thinking", "reasoning_content")
+            for b in content
+        )
+    )
+    if has_field:
+        reasoning_field = "yes"
+    else:
+        reasoning_field = "not_exposed" if provider == "nvidia" else "no"
+    think_tags = isinstance(content, str) and bool(_THINK_TAG_RE.search(content))
+    return {
+        "completion_tokens": usage.get("output_tokens"),
+        "reasoning_tokens": reasoning_tokens,
+        "reasoning_field": reasoning_field,
+        "think_tags": think_tags,
+    }
+
+
 def strip_thinking_tags(content: str) -> str:
     """Strip <think>...</think> or <reasoning>...</reasoning> tags from model output."""
     # Remove <think>...</think> tags
@@ -132,11 +184,8 @@ class LLMClient:
         if self.provider == "nvidia":
             # Use ChatOpenAI with NVIDIA's OpenAI-compatible endpoint
             from langchain_openai import ChatOpenAI
-            # Disable reasoning/thinking for nemotron models
-            model_kwargs = {}
-            if "nemotron" in self.model.lower():
-                model_kwargs["extra_body"] = {"chat_template_kwargs": {"thinking": False}}
-            # Only pass model_kwargs if not empty to avoid langchain bug with None
+            # Nemotron: thinking off, via the explicit extra_body parameter
+            extra_body = nemotron_extra_body(self.model)
             kwargs = {
                 "api_key": self.api_key,
                 "model": self.model,
@@ -145,8 +194,8 @@ class LLMClient:
                 "timeout": self.timeout,
                 "base_url": self.base_url,
             }
-            if model_kwargs:
-                kwargs["model_kwargs"] = model_kwargs
+            if extra_body:
+                kwargs["extra_body"] = extra_body
             return ChatOpenAI(**kwargs)
         else:  # groq
             from langchain_groq import ChatGroq
@@ -193,6 +242,19 @@ class LLMClient:
 
         async def _call() -> Any:
             response = await client_with_tools.ainvoke(messages)
+            # Counts only, never content (checked before think tags are stripped)
+            counts = llm_usage_counts(response, self.provider)
+            logger.info(
+                "LLM usage: provider=%s model=%s operation=%s completion_tokens=%s "
+                "reasoning_tokens=%s reasoning_field=%s think_tags=%s",
+                self.provider,
+                self.model,
+                operation,
+                counts["completion_tokens"],
+                "n/a" if counts["reasoning_tokens"] is None else counts["reasoning_tokens"],
+                counts["reasoning_field"],
+                counts["think_tags"],
+            )
             # Strip thinking tags from content if present
             if hasattr(response, "content") and isinstance(response.content, str):
                 response.content = strip_thinking_tags(response.content)

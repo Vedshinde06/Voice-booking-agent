@@ -10,7 +10,7 @@ Tool-call loops are capped at 6 per user turn; if exceeded, the turn ends with a
 apology message.
 """
 import re
-from datetime import datetime
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
@@ -44,7 +44,7 @@ from app.tools.booking_tools import (
     TOOLS,
 )
 from app.utils.spoken import mentions_time, speak_hhmm, spoken_day
-from app.utils.consent import is_closing_reply
+from app.utils.consent import is_bare_affirmation, is_closing_reply
 from app.utils.phone import PHONE_LENGTH, extract_digits, normalize_phone, strip_prefix
 
 logger = get_logger(__name__)
@@ -58,6 +58,8 @@ ANYTHING_ELSE_QUESTION = "Is there anything else I can help you with?"
 booking_graph: CompiledStateGraph | None = None
 
 MAX_TOOL_CALLS_PER_TURN = 6
+
+BOOKING_RESTATE_REASON = "booking_restate"
 
 IST = ZoneInfo("Asia/Kolkata")
 
@@ -163,6 +165,26 @@ async def chat_node(state: BookingConversationState) -> Command:
             },
         )
 
+    if (
+        state.channel == "voice"
+        and state.awaiting_anything_else
+        and state.booking is None
+        and is_bare_affirmation(state.last_user_message)
+    ):
+        restate = _booking_restate_text(state.booking_summary, datetime.now(IST).date())
+        if restate is not None:
+            # The caller said only "yes" to "anything else?": most likely they never
+            # heard the confirmation. Restate it and keep the flag, so a following
+            # "no thanks" / "goodbye" still ends the call.
+            logger.info("fixed reply, model call skipped, reason=%s", BOOKING_RESTATE_REASON)
+            return Command(
+                goto=END,
+                update={
+                    "messages": [AIMessage(content=restate)],
+                    "awaiting_anything_else": True,
+                },
+            )
+
     if state.channel == "voice":
         fixed = await _fixed_voice_reply(state)
         if fixed is not None:
@@ -253,6 +275,32 @@ def _slot_offer_text(offered_slots, slot_date, today) -> str | None:
     return (
         f"Here are the open times for {spoken_day(slot_date, today)}: {listed}. "
         "Which one works for you?"
+    )
+
+
+def _booking_restate_text(summary: dict | None, today) -> str | None:
+    """'Your appointment with <Dr. Name> for <day> at <time> is booked and pending
+    the doctor's approval. What else can I help you with?'
+
+    Day and time are spoken now (so 'tomorrow' stays right across midnight).
+    None (model as today) if any part is missing or unusable.
+    """
+    if not isinstance(summary, dict):
+        return None
+    name = str(summary.get("provider_name") or "").strip()
+    if not name or name.casefold() == "unknown":
+        return None
+    try:
+        day = date.fromisoformat(str(summary.get("date") or ""))
+    except ValueError:
+        return None
+    time_words = speak_hhmm(str(summary.get("start_time") or ""))
+    if time_words is None:
+        return None
+    return (
+        f"Your appointment with {_doctor_title(name)} for {spoken_day(day, today)} at "
+        f"{time_words} is booked and pending the doctor's approval. "
+        "What else can I help you with?"
     )
 
 
