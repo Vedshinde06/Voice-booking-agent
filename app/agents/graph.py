@@ -40,6 +40,7 @@ from app.tools.booking_tools import (
     FIXED_REPLY_REASON_KEY,
     REGISTERED_DOCTOR_LIST_REASON,
     SLOT_OFFER_REASON,
+    BOOKING_RECAP_REASON,
     TOOLS,
 )
 from app.utils.spoken import mentions_time, speak_hhmm, spoken_day
@@ -65,6 +66,7 @@ _FIXED_REPLY_TOOLS = {
     "readback": "register_user",
     REGISTERED_DOCTOR_LIST_REASON: "register_user",
     SLOT_OFFER_REASON: "check_availability",
+    BOOKING_RECAP_REASON: "propose_booking",
 }
 
 
@@ -183,6 +185,8 @@ async def _fixed_voice_reply(state: BookingConversationState) -> tuple[str, str]
       ordered_providers(); None (model as today) if no doctors can be loaded.
     - slot_offer: up to 3 slots from offered_slots; None (model as today) if
       the caller named a time or time of day, or no slot can be spoken.
+    - booking_recap: the proposal just stored (doctor, day, time); None (model
+      as today) if any part is missing or does not match the stored proposal.
     The doctor-name guard is not run: these replies hold no model text.
     """
     request = _fixed_reply_request(state)
@@ -200,6 +204,8 @@ async def _fixed_voice_reply(state: BookingConversationState) -> tuple[str, str]
         if mentions_time(state.last_user_message):
             return None  # the model picks the slots nearest what they asked for
         text = _slot_offer_text(state.offered_slots, state.date, datetime.now(IST).date())
+    elif reason == BOOKING_RECAP_REASON:
+        text = _booking_recap_text(_last_tool_artifact(state), state, datetime.now(IST).date())
     if not text:
         return None
     return text, reason
@@ -250,6 +256,35 @@ def _slot_offer_text(offered_slots, slot_date, today) -> str | None:
     )
 
 
+def _last_tool_artifact(state: BookingConversationState) -> dict:
+    last = state.messages[-1] if state.messages else None
+    artifact = getattr(last, "artifact", None) if isinstance(last, ToolMessage) else None
+    return artifact if isinstance(artifact, dict) else {}
+
+
+def _booking_recap_text(artifact: dict, state: BookingConversationState, today) -> str | None:
+    """'Just to confirm, shall I book <Dr. Name> for <day> at <time>? Please say yes.'
+
+    Built from the proposal propose_booking just stored. None when the doctor
+    name, date or time is missing, or the tool's data does not match the
+    stored proposal (selected_slot, date), so the model handles it as today.
+    """
+    name = str(artifact.get("provider_name") or "").strip()
+    start = artifact.get("start_time")
+    selected = state.selected_slot or {}
+    if not name or not start or state.date is None:
+        return None
+    if selected.get("start_time") != start or artifact.get("date") != state.date.isoformat():
+        return None
+    time_words = speak_hhmm(str(start))
+    if time_words is None:
+        return None
+    return (
+        f"Just to confirm, shall I book {_doctor_title(name)} for "
+        f"{spoken_day(state.date, today)} at {time_words}? Please say yes."
+    )
+
+
 def _provider_attr(provider, key: str) -> str:
     if isinstance(provider, dict):
         return str(provider.get(key) or "")
@@ -277,7 +312,7 @@ def _fixed_reply_request(state: BookingConversationState) -> tuple[str, str | No
     reason = artifact.get(FIXED_REPLY_REASON_KEY)
     if _FIXED_REPLY_TOOLS.get(str(reason or "readback")) != tool_calls[0].get("name"):
         return None
-    if reason in (REGISTERED_DOCTOR_LIST_REASON, SLOT_OFFER_REASON):
+    if reason in (REGISTERED_DOCTOR_LIST_REASON, SLOT_OFFER_REASON, BOOKING_RECAP_REASON):
         return reason, None
     reply = artifact.get(FIXED_REPLY_KEY)
     if not isinstance(reply, str) or not reply:

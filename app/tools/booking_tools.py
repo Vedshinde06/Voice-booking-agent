@@ -48,6 +48,8 @@ FIXED_REPLY_REASON_KEY = "fixed_reply_reason"
 REGISTERED_DOCTOR_LIST_REASON = "registered_doctor_list"
 # Reason with no text: the voice graph builds the slot offer from offered_slots.
 SLOT_OFFER_REASON = "slot_offer"
+# Reason with proposal data: the voice graph builds the booking recap.
+BOOKING_RECAP_REASON = "booking_recap"
 
 
 async def _fetch_providers() -> Optional[List[dict]]:
@@ -584,6 +586,7 @@ async def propose_booking(
     selected_slot = state.offered_slots[slot_number - 1]
 
     provider_name = "the doctor"
+    fetched_provider_name = None  # the real name, for the voice fixed recap
     provider_specialization = ""
     service_name = "the service"
     try:
@@ -592,6 +595,7 @@ async def propose_booking(
             if prov_response.is_success:
                 prov_data = prov_response.json()
                 provider_name = prov_data["name"]
+                fetched_provider_name = provider_name
                 provider_specialization = prov_data.get("specialization", "")
             if state.service_id:
                 svc_response = await client.get(f"/services/{state.service_id}")
@@ -617,6 +621,18 @@ async def propose_booking(
                         f"Say 'yes' to confirm, or pick another slot."
                     ),
                     tool_call_id=tool_call_id,
+                    # Voice: the graph may speak the recap itself from this
+                    # proposal data (it still checks it against the stored state).
+                    artifact=(
+                        {
+                            FIXED_REPLY_REASON_KEY: BOOKING_RECAP_REASON,
+                            "provider_name": fetched_provider_name,
+                            "date": state.date.isoformat() if state.date else None,
+                            "start_time": selected_slot.get("start_time"),
+                        }
+                        if state.channel == "voice"
+                        else None
+                    ),
                 )
             ],
             "selected_slot": selected_slot,
